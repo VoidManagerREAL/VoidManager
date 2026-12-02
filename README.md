@@ -140,9 +140,3 @@ your key.
 - VoidManager talks to `*.roblox.com` and `*.rbxcdn.com`, plus only the addresses you built it with.
 - Use it for accounts you own. Running several accounts is fine on Roblox; using them to break a
   game's rules or Roblox's Terms of Use isn't, and VoidManager doesn't change what Roblox allows.
-
-## License
-
-[MIT](LICENSE). VoidManager started from the code of [RoALT](https://github.com/inspectsoftware/RoALT) by
-inspectsoftware (MIT), whose copyright notice it keeps as the license requires; see [NOTICE.md](NOTICE.md).
-VoidManager isn't affiliated with Roblox Corporation or with RoALT.
