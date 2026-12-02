@@ -593,5 +593,8 @@
   "Couldn't reach the browser: {why}": "تعذّر الوصول إلى المتصفح: {why}",
   "Password: {password}": "كلمة المرور: {password}",
   "Type a message or pick a key to send.": "اكتب رسالة أو اختر مفتاحًا للإرسال.",
-  "Broadcast": "إرسال جماعي"
+  "Broadcast": "إرسال جماعي",
+  "Stuck clients close after 1 to 240 minutes, or never (0).": "يُغلق العملاء العالقون بعد 1 إلى 240 دقيقة، أو لا يُغلقون أبدًا (0).",
+  "Macro {name}'s colour trigger needs a spot, a colour, and a wait of 1 to 3600 seconds.": "يحتاج مُشغّل اللون في الماكرو {name} إلى نقطة ولون وانتظار من 1 إلى 3600 ثانية.",
+  "Roblox's answer couldn't be read.": "تعذّرت قراءة رد Roblox."
 }

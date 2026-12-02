@@ -618,6 +618,7 @@ fn init(app: &TauriApp, data_dir: &Path, moved_from: Option<&Path>) -> std::resu
     spawn_auto_lock(app.handle().clone());
     instances::Tracker::spawn(app.handle().clone());
     instances::afk::spawn(app.handle().clone());
+    instances::triggers::spawn(app.handle().clone());
     instances::titles::spawn(app.handle().clone());
     session::spawn(app.handle().clone());
     network::spawn(app.handle().clone());
@@ -907,6 +908,8 @@ fn main() {
             commands::cursor_position,
             commands::instance_to_main,
             commands::broadcast,
+            commands::join_candidates_all,
+            commands::outfit_copy,
             commands::pip_open,
             commands::overlay_toggle,
             commands::browsers_installed,

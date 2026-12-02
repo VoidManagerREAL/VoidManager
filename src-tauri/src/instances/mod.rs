@@ -5,6 +5,7 @@
 pub mod afk;
 pub mod clicker;
 pub mod recorder;
+pub mod triggers;
 pub(crate) mod audio;
 mod autopsy;
 mod capture;

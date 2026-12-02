@@ -28,6 +28,7 @@ import { GroupChips } from "./GroupsNav";
 import { needs, SmartChips, SmartGroupDialog, useSmartGroups } from "./SmartGroups";
 import { inSmart, lastPlayedOf, type RuleCtx } from "./smartRules";
 import { accountName, ago, useRemoveAccounts } from "./shared";
+import { OutfitDialog } from "./OutfitDialog";
 
 type Filter = "all" | "inGame" | "online" | "offline" | Exclude<AccountStatus, "valid"> | "fav" | "own";
 // The filters match what the Status column shows.
@@ -92,6 +93,7 @@ export function AccountsView({ accounts, groups, density, vaultMode, clipboardSe
   const [mainSkipped, setMainSkipped] = useState(false);
   const rangeFrom = useRef<number | null>(null);
   const [menu, setMenu] = useState<MenuAt | null>(null);
+  const [outfitFrom, setOutfitFrom] = useState<number | null>(null);
   const [tab, setTab] = useState<DetailTab>("overview");
   const [narrow, setNarrow] = useState(false);
   const [sheet, setSheet] = useState(false);
@@ -742,7 +744,9 @@ export function AccountsView({ accounts, groups, density, vaultMode, clipboardSe
         onLaunch={onLaunch}
         onValidate={runValidate}
         onRemove={removing.ask}
+        onOutfit={setOutfitFrom}
       />
+      <OutfitDialog from={outfitFrom === null ? null : (byId.get(outfitFrom) ?? null)} accounts={accounts} onClose={() => setOutfitFrom(null)} />
       {removing.dialogs}
       <BulkEditDialog accounts={editing ? checkedIds.flatMap((id) => byId.get(id) ?? []) : null} groups={groups} onClose={() => setEditing(false)} />
       <ConfirmDialog

@@ -533,5 +533,8 @@
   "Couldn't reach the browser: {why}": "Tidak bisa menghubungi browser: {why}",
   "Password: {password}": "Kata sandi: {password}",
   "Type a message or pick a key to send.": "Tulis pesan atau pilih tombol untuk dikirim.",
-  "Broadcast": "Kirim ke semua"
+  "Broadcast": "Kirim ke semua",
+  "Stuck clients close after 1 to 240 minutes, or never (0).": "Klien macet ditutup setelah 1 sampai 240 menit, atau tidak pernah (0).",
+  "Macro {name}'s colour trigger needs a spot, a colour, and a wait of 1 to 3600 seconds.": "Pemicu warna makro {name} butuh titik, warna, dan jeda 1 sampai 3600 detik.",
+  "Roblox's answer couldn't be read.": "Jawaban Roblox tidak bisa dibaca."
 }

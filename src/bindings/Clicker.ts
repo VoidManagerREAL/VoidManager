@@ -28,4 +28,8 @@ robloxOnly: boolean,
 /**
  * The global key that starts and stops it; empty: none.
  */
-hotkey: string, };
+hotkey: string, 
+/**
+ * Clicks only while its key is held down, instead of on and off with each press.
+ */
+hold: boolean, };

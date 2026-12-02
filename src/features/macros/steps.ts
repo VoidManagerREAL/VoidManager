@@ -91,7 +91,7 @@ const KINDS = new Set(Object.keys(STARTERS));
 
 /** A macro as a code to paste elsewhere: its name, steps and repeats (never its accounts). */
 export function shareCode(m: Macro): string {
-  const json = JSON.stringify({ n: m.name, s: m.steps, t: m.times, e: m.everyMin });
+  const json = JSON.stringify({ n: m.name, s: m.steps, t: m.times, e: m.everyMin, g: m.trigger });
   const bytes = new TextEncoder().encode(json);
   let bin = "";
   for (const b of bytes) bin += String.fromCharCode(b);
@@ -110,7 +110,12 @@ export function fromShareCode(code: string): Macro | null {
     if (!v.s.every((x: { kind?: unknown }) => typeof x?.kind === "string" && KINDS.has(x.kind))) return null;
     const times = Number.isInteger(v.t) && v.t >= 1 && v.t <= 999 ? v.t : 1;
     const everyMin = Number.isInteger(v.e) && v.e >= 0 && v.e <= 1440 ? v.e : 0;
-    return { id: "", name: v.n.slice(0, 40), steps: v.s as MacroStep[], times, everyMin, accounts: [] };
+    const g = v.g;
+    const trigger =
+      g && typeof g.color === "string" && /^#[0-9a-f]{6}$/i.test(g.color) && [g.x, g.y].every((n: unknown) => typeof n === "number" && n >= 0 && n <= 1)
+        ? { x: g.x, y: g.y, color: g.color, tolerance: Math.max(0, Math.min(100, Math.round(Number(g.tolerance) || 0))), cooldownS: Math.max(1, Math.min(3600, Math.round(Number(g.cooldownS) || 10))) }
+        : null;
+    return { id: "", name: v.n.slice(0, 40), steps: v.s as MacroStep[], times, everyMin, accounts: [], trigger };
   } catch {
     return null;
   }

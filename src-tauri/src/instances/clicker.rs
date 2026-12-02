@@ -54,8 +54,17 @@ pub fn checked(c: Clicker) -> Result<Clicker> {
     Ok(Clicker { hotkey: c.hotkey.trim().to_owned(), ..c })
 }
 
-/// Its key: on when off, off when on.
+/// Its key: on when off, off when on. In hold mode a press starts it and letting go stops it.
 pub fn toggle(app: &AppHandle) {
+    let hold = app.state::<App>().db.settings().map(|v| v.clicker.hold).unwrap_or(false);
+    if hold {
+        if !state().on
+            && let Err(e) = start(app)
+        {
+            crate::commands::notice(app, true, e.message());
+        }
+        return;
+    }
     if state().on {
         stop(app);
     } else if let Err(e) = start(app) {
@@ -137,8 +146,17 @@ fn run(app: &AppHandle, c: &Clicker, stop: &AtomicBool) {
     let mut roblox_front = !c.roblox_only;
     let mut last_emit = Instant::now();
     let mut next = Instant::now();
+    let started = Instant::now();
+    let held_key = if c.hold { vk_of(&c.hotkey) } else { None };
     loop {
         if stop.load(Ordering::SeqCst) || crate::session::locked() {
+            return;
+        }
+        // Hold mode: stops once its key is up (a moment's grace for the press that started it).
+        if let Some(vk) = held_key
+            && started.elapsed() >= Duration::from_millis(120)
+            && !key_down(vk)
+        {
             return;
         }
         if c.roblox_only && looked.elapsed() >= FRONT_EVERY {
@@ -180,6 +198,46 @@ fn run(app: &AppHandle, c: &Clicker, stop: &AtomicBool) {
             sleep((next - Instant::now()).min(Duration::from_millis(50)));
         }
     }
+}
+
+/// The virtual-key code of a hotkey's main key ("Ctrl+Shift+F6" → F6), for hold mode.
+pub fn vk_of(hotkey: &str) -> Option<i32> {
+    let key = hotkey.rsplit('+').next()?.trim();
+    let upper = key.to_ascii_uppercase();
+    if upper.len() == 1 {
+        let c = upper.as_bytes()[0];
+        if c.is_ascii_alphanumeric() {
+            return Some(i32::from(c));
+        }
+    }
+    if let Some(n) = upper.strip_prefix('F').and_then(|n| n.parse::<i32>().ok())
+        && (1..=24).contains(&n)
+    {
+        return Some(0x70 + n - 1);
+    }
+    Some(match upper.as_str() {
+        "SPACE" => 0x20,
+        "ENTER" => 0x0D,
+        "TAB" => 0x09,
+        "BACKSPACE" => 0x08,
+        "INSERT" => 0x2D,
+        "DELETE" => 0x2E,
+        "HOME" => 0x24,
+        "END" => 0x23,
+        "PAGEUP" => 0x21,
+        "PAGEDOWN" => 0x22,
+        "UP" | "ARROWUP" => 0x26,
+        "DOWN" | "ARROWDOWN" => 0x28,
+        "LEFT" | "ARROWLEFT" => 0x25,
+        "RIGHT" | "ARROWRIGHT" => 0x27,
+        _ => return None,
+    })
+}
+
+fn key_down(vk: i32) -> bool {
+    use windows::Win32::UI::Input::KeyboardAndMouse::GetAsyncKeyState;
+    // SAFETY: reads the key's state; the high bit is set while it's down.
+    (unsafe { GetAsyncKeyState(vk) } as u16 & 0x8000) != 0
 }
 
 /// Where the pointer is now, in physical screen pixels (for picking a spot).
@@ -230,5 +288,13 @@ mod tests {
         assert!(checked(Clicker { interval_ms: 0, ..Clicker::default() }).is_err());
         assert!(checked(Clicker { count: 2_000_000, ..Clicker::default() }).is_err());
         assert_eq!(checked(Clicker { hotkey: " F6 ".into(), ..Clicker::default() }).unwrap().hotkey, "F6");
+    }
+
+    #[test]
+    fn hold_keys() {
+        assert_eq!(vk_of("F6"), Some(0x75));
+        assert_eq!(vk_of("Ctrl+Shift+X"), Some(0x58));
+        assert_eq!(vk_of("Alt+Space"), Some(0x20));
+        assert_eq!(vk_of("Ctrl+;"), None);
     }
 }

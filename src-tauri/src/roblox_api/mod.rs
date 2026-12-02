@@ -358,6 +358,49 @@ impl Client {
         Ok(out)
     }
 
+    /// `user_id`'s avatar as Roblox gives it (`AVATAR`, no cookie): `playerAvatarType`, `scales`,
+    /// `bodyColor3s` and `assets` (with each one's `meta` for layered clothing).
+    pub async fn avatar(&self, user_id: i64) -> Result<Value> {
+        let route = endpoints::AVATAR;
+        let url = endpoints::fill(route, user_id);
+        let (_, bytes, _) = self.request(Method::GET, route, &url, None, 0, None).await?;
+        serde_json::from_slice(&bytes).map_err(|_| AppError::Roblox(tr!("Roblox's answer couldn't be read.")))
+    }
+
+    /// Puts `avatar` (from `avatar`) on this account: body type, scales, colours, then what it
+    /// wears. Items the account doesn't own are left off; how many, comes back.
+    pub async fn wear(&self, account_id: i64, cookie: &Secret, avatar: &Value) -> Result<usize> {
+        let post = |route: &'static str, body: Value| async move { self.request(Method::POST, route, route, Some(&body), account_id, Some(cookie)).await };
+        if let Some(kind) = avatar.get("playerAvatarType").filter(|v| v.is_string()) {
+            post(endpoints::SET_AVATAR_TYPE, serde_json::json!({ "playerAvatarType": kind })).await?;
+        }
+        if let Some(scales) = avatar.get("scales").filter(|v| v.is_object()) {
+            post(endpoints::SET_SCALES, scales.clone()).await?;
+        }
+        if let Some(colors) = avatar.get("bodyColor3s").filter(|v| v.is_object()) {
+            post(endpoints::SET_BODY_COLORS, colors.clone()).await?;
+        }
+        let assets: Vec<Value> = avatar
+            .get("assets")
+            .and_then(Value::as_array)
+            .map(|l| {
+                l.iter()
+                    .filter_map(|a| {
+                        let id = a.get("id")?.as_i64()?;
+                        let mut one = serde_json::json!({ "id": id });
+                        if let Some(meta) = a.get("meta").filter(|m| m.is_object()) {
+                            one["meta"] = meta.clone();
+                        }
+                        Some(one)
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        let (_, bytes, _) = post(endpoints::SET_WEARING, serde_json::json!({ "assets": assets })).await?;
+        let answer: Value = serde_json::from_slice(&bytes).unwrap_or(Value::Null);
+        Ok(answer.get("invalidAssetIds").and_then(Value::as_array).map_or(0, Vec::len))
+    }
+
     /// `POST friends.roblox.com/v1/users/{requester}/accept-friend-request` (cookie + CSRF).
     pub async fn accept_friend(&self, account_id: i64, cookie: &Secret, requester: i64) -> Result<()> {
         // `{}` rather than no body: a bodyless POST may go out without Content-Length (411).

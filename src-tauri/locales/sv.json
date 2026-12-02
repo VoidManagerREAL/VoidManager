@@ -545,5 +545,8 @@
   "Couldn't reach the browser: {why}": "Kunde inte nå webbläsaren: {why}",
   "Password: {password}": "Lösenord: {password}",
   "Type a message or pick a key to send.": "Skriv ett meddelande eller välj en tangent att skicka.",
-  "Broadcast": "Utskick"
+  "Broadcast": "Utskick",
+  "Stuck clients close after 1 to 240 minutes, or never (0).": "Fastnade klienter stängs efter 1 till 240 minuter, eller aldrig (0).",
+  "Macro {name}'s colour trigger needs a spot, a colour, and a wait of 1 to 3600 seconds.": "Färgutlösaren för makrot {name} behöver en plats, en färg och en väntan på 1 till 3600 sekunder.",
+  "Roblox's answer couldn't be read.": "Robloxs svar kunde inte läsas."
 }

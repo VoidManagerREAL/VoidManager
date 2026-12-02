@@ -113,11 +113,17 @@ pub fn checked(m: Macro, fresh: impl FnOnce() -> String) -> Result<Macro> {
     if !(1..=999).contains(&m.times) || m.every_min > 24 * 60 {
         return Err(AppError::Invalid(tr!("Macro {name} repeats 1 to 999 times, at most every 24 hours.", name = name)));
     }
+    if let Some(t) = &m.trigger {
+        let hex = t.color.strip_prefix('#').filter(|h| h.len() == 6 && h.bytes().all(|b| b.is_ascii_hexdigit()));
+        if hex.is_none() || !(0.0..=1.0).contains(&t.x) || !(0.0..=1.0).contains(&t.y) || t.tolerance > 100 || !(1..=3600).contains(&t.cooldown_s) {
+            return Err(AppError::Invalid(tr!("Macro {name}'s colour trigger needs a spot, a colour, and a wait of 1 to 3600 seconds.", name = name)));
+        }
+    }
     let id = if m.id.trim().is_empty() { fresh() } else { m.id.chars().take(24).collect() };
     let mut accounts = m.accounts;
     accounts.sort_unstable();
     accounts.dedup();
-    Ok(Macro { id, name, steps: m.steps, times: m.times, every_min: m.every_min, accounts })
+    Ok(Macro { id, name, steps: m.steps, times: m.times, every_min: m.every_min, accounts, trigger: m.trigger })
 }
 
 /// The stored list, each checked, names unique (case-insensitive), at most 30 (pure but for ids).
@@ -144,6 +150,11 @@ pub fn checked_list(list: Vec<Macro>) -> Result<Vec<Macro>> {
 }
 
 /// The ids of the macros running now.
+/// Whether a run with this id is going.
+pub fn is_running(id: &str) -> bool {
+    RUNS.lock().unwrap_or_else(|e| e.into_inner()).iter().any(|(r, _)| r == id)
+}
+
 pub fn running() -> Vec<String> {
     RUNS.lock().unwrap_or_else(|e| e.into_inner()).iter().map(|(id, _)| id.clone()).collect()
 }
@@ -170,6 +181,11 @@ pub fn stop_all(app: &AppHandle) {
 
 /// Starts `m` on its own thread; refused when it already runs.
 pub fn start(app: AppHandle, m: Macro) -> Result<()> {
+    start_as(app, m, true)
+}
+
+/// `start`, but a colour trigger's run (`triggers`) isn't written to the activity log each time.
+pub fn start_as(app: AppHandle, m: Macro, audited: bool) -> Result<()> {
     let flag = Arc::new(AtomicBool::new(false));
     {
         let mut runs = RUNS.lock().unwrap_or_else(|e| e.into_inner());
@@ -191,7 +207,9 @@ pub fn start(app: AppHandle, m: Macro) -> Result<()> {
         RUNS.lock().unwrap_or_else(|e| e.into_inner()).retain(|(r, _)| *r != id);
         return Err(AppError::Internal(e.to_string()));
     }
-    crate::commands::audit(&app.state::<App>(), "macro.started", &m_name(&app, &id));
+    if audited {
+        crate::commands::audit(&app.state::<App>(), "macro.started", &m_name(&app, &id));
+    }
     let _ = app.emit("macros://changed", ());
     Ok(())
 }

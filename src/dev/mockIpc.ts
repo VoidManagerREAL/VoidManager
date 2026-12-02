@@ -91,15 +91,15 @@ let settings: Settings = {
   adaptive: { enabled: false, background: { cpuCap: 25, eco: true, trimEveryMin: null, affinity: null } }, bandwidthKbps: 0,
   antiAfk: { enabled: false, intervalMin: 15 },
   discord: { crash: true, hang: true, memRestart: true, disconnect: true, restart: true, breaker: true, batchDone: true, launch: false, signIn: true, watch: true, throttle: false, update: true, pc: false, statusEveryMin: 0, ping: "", pingLevel: "urgent", pingOn: [] },
-  autoUpdate: false, selfUpdate: true, tabLayout: "top", discordPresence: true, discordRpc: { showGame: true, showCount: true, showElapsed: true, showButtons: true, customDetails: "", customState: "" }, onlineCount: true, news: true, restartEveryH: 0, closeAfterH: 0, showSponsor: true, signInWatch: true, accountWatch: { enabled: true, everyMin: 60, robux: true, friendRequests: true }, toggleHotkey: "", tileHotkey: "", minimizeHotkey: "", minimizeOnLaunch: false, microWidth: 320, microHeight: 240, tinyOnLaunch: false, panicHotkey: "", cleanLogs: false, fpsCap: 0, lowGraphics: true, skipSplash: false, protectMain: true, muteOnLaunch: false, windowLayout: "off", lighterRendering: true, renderFlags: { msaa: "x1", texture: "lowest", mode: "default", graySky: false, noGrass: true, lowestFrm: true, pauseVoxelizer: false },
+  autoUpdate: false, selfUpdate: true, updateBeta: false, tabLayout: "top", discordPresence: true, discordRpc: { showGame: true, showCount: true, showElapsed: true, showButtons: true, customDetails: "", customState: "" }, onlineCount: true, news: true, restartEveryH: 0, closeAfterH: 0, closeIdleMin: 0, showSponsor: true, signInWatch: true, accountWatch: { enabled: true, everyMin: 60, robux: true, friendRequests: true }, toggleHotkey: "", tileHotkey: "", minimizeHotkey: "", minimizeOnLaunch: false, microWidth: 320, microHeight: 240, tinyOnLaunch: false, panicHotkey: "", cleanLogs: false, fpsCap: 0, lowGraphics: true, skipSplash: false, protectMain: true, muteOnLaunch: false, windowLayout: "off", lighterRendering: true, renderFlags: { msaa: "x1", texture: "lowest", mode: "default", graySky: false, noGrass: true, lowestFrm: true, pauseVoxelizer: false },
   askBrowserLinks: false, customFlags: {}, customFlagsScope: "global", lockPurchases: true, rolimonsValues: false,
   allowPublicNetworks: true, language: "", modsOn: true, modsAck: false, onboarded: false,
   remote: { enabled: false, pcName: "", blockOnPublicNetwork: false, relayUrl: "wss://remote.example.com/ws/remote", allowViewPreviews: true, serverUrl: "" }, schedules: [], rules: [{ id: "r1", enabled: true, when: { kind: "crashes", count: 3, minutes: 10 }, then: { kind: "notify" }, lastFired: null, days: 0, fromMin: 0, toMin: 0 }],
   macros: [
-    { id: "m1", name: "Jump and wave", times: 1, everyMin: 0, accounts: [], steps: [{ kind: "key", key: "Space", holdMs: 80 }, { kind: "wait", ms: 400 }, { kind: "key", key: "/", holdMs: 50 }, { kind: "text", text: "/e wave" }, { kind: "key", key: "Enter", holdMs: 50 }] },
-    { id: "m2", name: "Collect drops", times: 3, everyMin: 10, accounts: [2, 3], steps: [{ kind: "key", key: "E", holdMs: 120 }, { kind: "wait", ms: 1000 }, { kind: "click", x: 0.5, y: 0.82, right: false }] },
+    { id: "m1", name: "Jump and wave", times: 1, everyMin: 0, accounts: [], trigger: null, steps: [{ kind: "key", key: "Space", holdMs: 80 }, { kind: "wait", ms: 400 }, { kind: "key", key: "/", holdMs: 50 }, { kind: "text", text: "/e wave" }, { kind: "key", key: "Enter", holdMs: 50 }] },
+    { id: "m2", name: "Collect drops", times: 3, everyMin: 10, accounts: [2, 3], trigger: null, steps: [{ kind: "key", key: "E", holdMs: 120 }, { kind: "wait", ms: 1000 }, { kind: "click", x: 0.5, y: 0.82, right: false }] },
   ],
-  macroStopHotkey: "", follows: [{ id: "f1", enabled: true, userId: 1203994411, username: "skyrunner_k", accountIds: [2, 3], moveRunning: false, notify: true, also: [{ userId: 998120347, username: "mossy_bricks" }] }], gameNotes: {}, updateWatch: "notify", ntfyUrl: "", snapshotEveryMin: 0, nameWindows: true, tileBorderless: true, tileKeys: true, clicker: { intervalMs: 100, button: "left", double: false, count: 0, point: null, robloxOnly: true, hotkey: "F6" }, windowLayouts: [],
+  macroStopHotkey: "", follows: [{ id: "f1", enabled: true, userId: 1203994411, username: "skyrunner_k", accountIds: [2, 3], moveRunning: false, notify: true, also: [{ userId: 998120347, username: "mossy_bricks" }] }], gameNotes: {}, updateWatch: "notify", ntfyUrl: "", snapshotEveryMin: 0, nameWindows: true, tileBorderless: true, tileKeys: true, clicker: { intervalMs: 100, button: "left", double: false, count: 0, point: null, robloxOnly: true, hotkey: "F6", hold: false }, windowLayouts: [],
 };
 
 let remoteDevices: import("../api").RemoteDevice[] = [];
@@ -1158,6 +1158,12 @@ async function handle(cmd: string, args: Args): Promise<unknown> {
         .map((a): JoinCandidate => ({ userId: a.userId, username: a.username, displayName: a.displayName, accountId: a.id, presence: presenceOf(a) }));
       return structuredClone([...FRIENDS, ...mine]);
     }
+    case "outfit_copy":
+      await sleep(900);
+      return (args.to as number[]).map((id, i) => ({ accountId: id, missing: i === 0 ? 2 : 0, error: null }));
+    case "join_candidates_all":
+      await sleep(700);
+      return structuredClone(FRIENDS);
 
     case "bulk_launch":
       if (installing) return fail("invalid", INSTALLING);

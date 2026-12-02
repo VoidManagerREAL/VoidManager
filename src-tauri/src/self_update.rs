@@ -167,6 +167,51 @@ pub fn pick(body: &[u8], current: &str) -> Result<Option<Release>> {
     let Some(version) = newer(current, &l.tag_name).filter(|_| !l.draft && !l.prerelease) else {
         return Ok(None);
     };
+    signed_assets(&l, version)
+}
+
+/// The version of `tag` a build at `current` should move to on its channel: on beta, any newer
+/// release, test builds included; on stable, a newer stable one, or, from a test build, the
+/// stable release it would go back to (even an older one: the way back from beta).
+pub fn wanted(current: &str, tag: &str, beta: bool) -> Option<String> {
+    let v = tag.strip_prefix('v')?;
+    let new = version_key(v)?;
+    let cur = version_key(current)?;
+    let stable = new.3;
+    if beta {
+        return (new > cur).then(|| v.to_owned());
+    }
+    if !stable {
+        return None;
+    }
+    (new > cur || !cur.3).then(|| v.to_owned())
+}
+
+/// From a list of releases (newest first, GitHub's shape): the one `wanted` picks, its newest.
+pub fn pick_from_list(body: &[u8], current: &str, beta: bool) -> Result<Option<Release>> {
+    let list: Vec<Latest> = serde_json::from_slice(body).map_err(|e| {
+        log::debug!("update: release list unreadable: {e}");
+        failed(tr!("The release server's answer couldn't be read."))
+    })?;
+    let mut best: Option<(&Latest, String)> = None;
+    for l in list.iter().filter(|l| !l.draft) {
+        // A tag with a suffix (v1.2.0-beta.1) is a test build, whatever the host calls it.
+        let test = l.prerelease || l.tag_name.contains('-');
+        if test && !beta {
+            continue;
+        }
+        let Some(v) = wanted(current, &l.tag_name, beta) else { continue };
+        if best.as_ref().is_none_or(|(_, b)| version_key(&v) > version_key(b)) {
+            best = Some((l, v));
+        }
+    }
+    match best {
+        Some((l, v)) => signed_assets(l, v),
+        None => Ok(None),
+    }
+}
+
+fn signed_assets(l: &Latest, version: String) -> Result<Option<Release>> {
     let url = |name: String| {
         l.assets
             .iter()
@@ -352,12 +397,21 @@ async fn get(http: &reqwest::Client, url: &str, accept: &'static str, max: u64, 
 }
 
 /// The newer release on GitHub, if any (never for an indev build, `DEV`).
-async fn latest(http: &reqwest::Client) -> Result<Option<Release>> {
+async fn latest(http: &reqwest::Client, beta: bool) -> Result<Option<Release>> {
     // An indev build, or one without a repository or a release key (`brand`, `PUBLIC_KEY`):
     // there is nothing it could check or trust.
     let Some(latest) = crate::brand::latest_release_api().filter(|_| !DEV && PUBLIC_KEY.len() == 128) else {
         return Ok(None);
     };
+    // The beta channel, or a test build on its way back to stable: the newest few releases.
+    let test_build = version_key(CURRENT).is_some_and(|k| !k.3);
+    if (beta || test_build)
+        && let Some(list) = crate::brand::release_list_api()
+    {
+        let body = get(http, &list, "application/json", MAX_JSON, Duration::from_secs(20)).await?;
+        let body = crate::brand::release_json(&body).ok_or_else(|| failed(tr!("The release server's answer couldn't be read.")))?;
+        return pick_from_list(&body, CURRENT, beta);
+    }
     let body = get(http, &latest, "application/json", MAX_JSON, Duration::from_secs(20)).await?;
     // GitLab says 404 until the first release: nothing newer, not a failure.
     let body = crate::brand::release_json(&body).ok_or_else(|| failed(tr!("The release server's answer couldn't be read.")))?;
@@ -371,7 +425,8 @@ pub fn status(s: &App) -> AppUpdate {
 
 /// Asks GitHub now.
 pub async fn check(app: &AppHandle) -> Result<AppUpdate> {
-    let available = latest(&http()?).await?.map(|r| r.version);
+    let beta = app.state::<App>().db.settings().map(|v| v.update_beta).unwrap_or(false);
+    let available = latest(&http()?, beta).await?.map(|r| r.version);
     let s = app.state::<App>();
     *lock(&s.self_update.available) = available;
     Ok(status(&s))
@@ -486,7 +541,8 @@ fn idle(s: &App) -> Result<()> {
 async fn run_install(s: &App) -> Result<()> {
     idle(s)?;
     let http = http()?;
-    let release = latest(&http).await?.ok_or_else(|| AppError::Invalid(tr!("VoidManager is up to date.")))?;
+    let beta = s.db.settings().map(|v| v.update_beta).unwrap_or(false);
+    let release = latest(&http, beta).await?.ok_or_else(|| AppError::Invalid(tr!("VoidManager is up to date.")))?;
     *lock(&s.self_update.available) = Some(release.version.clone());
     let refused = || AppError::Invalid(tr!("The downloaded VoidManager installer was not run: its signature file is malformed."));
     let sig = get(&http, &release.sig, "application/octet-stream", MAX_SIG, Duration::from_secs(30)).await?;
@@ -573,6 +629,17 @@ mod tests {
     }
 
     /// A recorded releases/latest answer (v0.5.1, which has no `.sig` yet).
+    #[test]
+    fn channels() {
+        assert_eq!(wanted("1.0.0", "v1.1.0-beta.1", true).as_deref(), Some("1.1.0-beta.1"));
+        assert_eq!(wanted("1.0.0", "v1.1.0-beta.1", false), None);
+        assert_eq!(wanted("1.1.0-beta.1", "v1.1.0", true).as_deref(), Some("1.1.0"));
+        // Off beta, a test build goes back to the stable release, even an older one.
+        assert_eq!(wanted("1.1.0-beta.1", "v1.0.0", false).as_deref(), Some("1.0.0"));
+        assert_eq!(wanted("1.0.0", "v1.0.0", false), None);
+        assert_eq!(wanted("1.0.0", "v0.9.0", false), None);
+    }
+
     #[test]
     fn picks_the_signed_installer() {
         let recorded = fixture();

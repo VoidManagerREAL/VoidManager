@@ -545,5 +545,8 @@
   "Couldn't reach the browser: {why}": "Tarayıcıya ulaşılamadı: {why}",
   "Password: {password}": "Şifre: {password}",
   "Type a message or pick a key to send.": "Bir mesaj yaz ya da gönderilecek tuşu seç.",
-  "Broadcast": "Toplu gönderim"
+  "Broadcast": "Toplu gönderim",
+  "Stuck clients close after 1 to 240 minutes, or never (0).": "Takılan istemciler 1-240 dakika sonra ya da hiç (0) kapanmaz.",
+  "Macro {name}'s colour trigger needs a spot, a colour, and a wait of 1 to 3600 seconds.": "{name} makrosunun renk tetikleyicisi bir nokta, bir renk ve 1-3600 saniyelik bekleme ister.",
+  "Roblox's answer couldn't be read.": "Roblox'un yanıtı okunamadı."
 }

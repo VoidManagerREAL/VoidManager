@@ -557,5 +557,8 @@
   "Couldn't reach the browser: {why}": "Не удалось связаться с браузером: {why}",
   "Password: {password}": "Пароль: {password}",
   "Type a message or pick a key to send.": "Напиши сообщение или выбери клавишу для отправки.",
-  "Broadcast": "Рассылка"
+  "Broadcast": "Рассылка",
+  "Stuck clients close after 1 to 240 minutes, or never (0).": "Зависшие клиенты закрываются через 1–240 минут или никогда (0).",
+  "Macro {name}'s colour trigger needs a spot, a colour, and a wait of 1 to 3600 seconds.": "Цветовому триггеру макроса {name} нужны точка, цвет и пауза от 1 до 3600 секунд.",
+  "Roblox's answer couldn't be read.": "Не удалось прочитать ответ Roblox."
 }

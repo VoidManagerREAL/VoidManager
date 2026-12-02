@@ -1181,6 +1181,24 @@ impl Tracker {
             .collect()
     }
 
+    /// The clients loading (starting or joining) for `minutes` or more without reaching a game
+    /// (0: none), not closing already, not in `skip`.
+    pub fn stuck_due(&self, minutes: u32, now: i64, skip: &[String]) -> Vec<String> {
+        let after = i64::from(minutes) * 60_000;
+        self.entries()
+            .iter()
+            .filter(|e| {
+                minutes > 0
+                    && !e.closing
+                    && matches!(e.inst.state, InstanceState::Starting | InstanceState::Joining)
+                    && e.relaunching.is_none()
+                    && e.loading_since.is_some_and(|t| now - t >= after)
+                    && !skip.contains(&e.inst.id)
+            })
+            .map(|e| e.inst.id.clone())
+            .collect()
+    }
+
     /// A relaunch (`to`) goes on with the run its old client (`from`) was of.
     pub fn carry_session(&self, to: &str, from: &str) {
         let mut entries = self.entries();
@@ -1361,14 +1379,18 @@ impl Tracker {
                         let limit = |account| profiles.get(&account).and_then(|p| p.mem_restart_mb).unwrap_or(v.mem_restart_mb);
                         s.tracker.check_memory(&limit, !s.bulk.any_busy(), &mb);
                         // The timers: never the clients the user plays or has in front.
-                        if v.restart_every_h > 0 || v.close_after_h > 0 {
+                        if v.restart_every_h > 0 || v.close_after_h > 0 || v.close_idle_min > 0 {
                             let now = crate::commands::now_ms();
                             let mut skip = s.tracker.free(&super::limits::played(&s), now);
                             let front = process::foreground_pid();
                             skip.extend(clients.iter().filter(|c| Some(c.1) == front).map(|c| c.0.clone()));
                             s.tracker.check_uptime(v.restart_every_h, now, &skip, s.bulk.any_busy());
-                            for id in s.tracker.close_due(v.close_after_h, now, &skip) {
-                                log::info!("instance {id} closed: its run reached {} h", v.close_after_h);
+                            let stuck = s.tracker.stuck_due(v.close_idle_min, now, &skip);
+                            for id in &stuck {
+                                log::info!("instance {id} closed: stuck loading for {} min", v.close_idle_min);
+                            }
+                            for id in s.tracker.close_due(v.close_after_h, now, &skip).into_iter().chain(stuck) {
+                                log::info!("instance {id} closed on its timer");
                                 let handle = handle.clone();
                                 tauri::async_runtime::spawn(async move {
                                     if let Err(e) = crate::commands::close_timed(&handle, &id).await {

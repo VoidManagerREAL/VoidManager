@@ -144,6 +144,10 @@ const SETTINGS_ENTRIES: readonly Entry[] = [
     id: "closeAfter", place: launching, label: "settings.closeAfter", hint: "settings.closeAfterShort", field: "closeAfterH",
     control: { kind: "offOrValue", ...RANGES.timerHours, unit: "settings.unit.hours", short: "settings.unit.h" }, aliases: ["close", "stop", "timer", "hours", "schedule"],
   },
+  {
+    id: "closeIdle", place: launching, label: "settings.closeIdle", hint: "settings.closeIdleHint", field: "closeIdleMin",
+    control: { kind: "offOrValue", min: 1, max: 240, on: 10, unit: "settings.unit.minutes", short: "settings.unit.min" }, aliases: ["stuck", "loading", "idle", "frozen", "close"],
+  },
   { id: "antiAfk", place: launching, label: "settings.antiAfk", hint: "settings.antiAfkShort", more: ["settings.antiAfkHint", "settings.antiAfkHowHint"], field: "antiAfk.enabled", control: SWITCH, aliases: ["afk", "idle", "kick"] },
   {
     id: "antiAfkEvery", place: launching, parent: "antiAfk", when: (c) => c.s.antiAfk.enabled, label: "settings.antiAfkEvery", hint: "settings.antiAfkEveryHint", field: "antiAfk.intervalMin",
@@ -251,6 +255,7 @@ const SETTINGS_ENTRIES: readonly Entry[] = [
   { id: "browserData", place: data, label: "settings.browserData", hint: "settings.browserDataShort", more: "settings.browserDataHint", control: ACTION, aliases: ["captcha", "webview", "reset"] },
 
   { id: "selfUpdate", place: about, label: "settings.selfUpdate", more: "settings.selfUpdateHint", field: "selfUpdate", control: CUSTOM, aliases: ["update", "github", "version"] },
+  { id: "updateBeta", place: about, parent: "selfUpdate", when: (c) => c.s.selfUpdate, label: "settings.updateBeta", hint: "settings.updateBetaHint", field: "updateBeta", control: SWITCH, aliases: ["beta", "test build", "early", "channel"] },
   { id: "onlineCount", place: about, label: "settings.onlineCount", more: "settings.onlineCountHint", field: "onlineCount", control: SWITCH, aliases: ["online", "users", "counter", "telemetry", "privacy"] },
   { id: "news", place: about, label: "settings.news", more: "settings.newsHint", field: "news", control: SWITCH, aliases: ["news", "devforum", "github", "newsroom", "privacy"] },
   { id: "showSponsor", place: about, label: "settings.showSponsor", more: "settings.showSponsorHint", field: "showSponsor", control: SWITCH, aliases: ["sponsor", "sponsored", "ads", "privacy"] },

@@ -7,6 +7,7 @@ import { Skeleton } from "../../ui/Bits";
 import { Button } from "../../ui/Button";
 import { Dialog } from "../../ui/Dialog";
 import { Input } from "../../ui/Field";
+import { Segmented } from "../../ui/controls";
 import { riseIn, STAGGER } from "../../ui/motion";
 import { friendly } from "../../ui/Toast";
 import { accountName, Avatar, PresenceStatus } from "../accounts/shared";
@@ -24,9 +25,11 @@ export function JoinDialog({ open, onClose, account, accounts, onPick }: {
   onPick: (c: JoinCandidate) => void;
 }) {
   const id = account?.id ?? 0;
+  // Whose friends: this account's (plus your other accounts), or every account's together.
+  const [every, setEvery] = useState(false);
   const list = useQuery({
-    queryKey: [...qk.join, id],
-    queryFn: () => api.joinCandidates(id),
+    queryKey: [...qk.join, every ? "all" : id],
+    queryFn: () => (every ? api.joinCandidatesAll() : api.joinCandidates(id)),
     enabled: open && account !== null,
     staleTime: 0,
   });
@@ -49,8 +52,19 @@ export function JoinDialog({ open, onClose, account, accounts, onPick }: {
   }, [ready, list.dataUpdatedAt]);
 
   return (
-    <Dialog open={open} onClose={onClose} title={account ? t("launch.join.titleAs", { name: accountName(account) }) : t("launch.joinSomeone")} width={480}>
-      <div className="px-[22px] pb-3">
+    <Dialog open={open} onClose={onClose} title={every ? t("launch.join.titleEvery") : account ? t("launch.join.titleAs", { name: accountName(account) }) : t("launch.joinSomeone")} width={480}>
+      <div className="px-[22px] pb-3 flex flex-col gap-2">
+        {accounts.length > 1 && (
+          <Segmented
+            label={t("launch.join.whose")}
+            value={every ? "all" : "one"}
+            options={[
+              { value: "one", label: account ? accountName(account) : t("launch.join.thisAccount") },
+              { value: "all", label: t("launch.join.everyAccount") },
+            ]}
+            onChange={(v) => setEvery(v === "all")}
+          />
+        )}
         <Input
           leading="search"
           aria-label={t("launch.join.filterPeople")}

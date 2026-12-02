@@ -172,6 +172,21 @@ export function ClickerView() {
             </div>
             <HotkeyField label={t("clicker.key")} value={c.hotkey} onCommit={(hotkey) => save({ hotkey })} />
           </div>
+          <div className="clicker-row">
+            <div className="flex flex-col gap-0.5 min-w-0">
+              <span className="font-medium">{t("clicker.mode")}</span>
+              <span className="text-xs text-fg-3">{c.hold ? t("clicker.holdHint") : t("clicker.toggleHint")}</span>
+            </div>
+            <Segmented
+              label={t("clicker.mode")}
+              value={c.hold ? "hold" : "toggle"}
+              options={[
+                { value: "toggle", label: t("clicker.toggle") },
+                { value: "hold", label: t("clicker.hold") },
+              ]}
+              onChange={(v) => void save({ hold: v === "hold" }).catch(() => {})}
+            />
+          </div>
         </section>
       </div>
     </main>

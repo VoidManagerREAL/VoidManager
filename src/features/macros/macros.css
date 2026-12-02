@@ -177,3 +177,52 @@
     box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 65%, transparent);
   }
 }
+
+@layer views {
+  .macro-trigger {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    border-radius: var(--r-md);
+    background: var(--ground);
+    overflow: hidden;
+  }
+  .macro-trigger {
+    display: grid;
+    place-items: center;
+  }
+  .macro-trigger-frame {
+    position: relative;
+    height: 100%;
+    max-width: 100%;
+  }
+  .macro-trigger-pic {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    cursor: crosshair;
+  }
+  .macro-trigger-dot {
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    margin: -7px 0 0 -7px;
+    border-radius: 50%;
+    box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--accent);
+    pointer-events: none;
+  }
+  .macro-trigger-next {
+    position: absolute;
+    top: 8px;
+    inset-inline-end: 8px;
+  }
+  .macro-colour {
+    width: 48px;
+    height: var(--h-sm);
+    padding: 2px;
+    border: 0;
+    border-radius: var(--r-sm);
+    background: var(--surface-2);
+    cursor: pointer;
+  }
+}

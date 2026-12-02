@@ -2878,7 +2878,7 @@ pub fn broadcast(app: AppHandle, s: State<'_, App>, text: Option<String>, key: O
     static NEXT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
     let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let m = crate::instances::macros::checked(
-        Macro { id: format!("broadcast{n}"), name: tr!("Broadcast"), steps, times: 1, every_min: 0, accounts },
+        Macro { id: format!("broadcast{n}"), name: tr!("Broadcast"), steps, times: 1, every_min: 0, accounts, trigger: None },
         String::new,
     )?;
     crate::instances::macros::start(app, m)
@@ -3803,6 +3803,84 @@ pub async fn join_candidates(app: AppHandle, s: State<'_, App>, account_id: i64)
             presence: presence_of(p),
         });
     }
+    Ok(out)
+}
+
+/// The friends of every signed-in account (up to 20 accounts), together: who's online and where.
+/// Your own accounts are left out; a friend of several accounts is listed once.
+#[tauri::command]
+pub async fn join_candidates_all(app: AppHandle, s: State<'_, App>) -> Result<Vec<JoinCandidate>> {
+    unlocked(&s)?;
+    let accounts: Vec<_> = s.db.accounts()?.into_iter().filter(|a| a.status == AccountStatus::Valid).take(20).collect();
+    let mine: std::collections::HashSet<i64> = s.db.accounts()?.iter().map(|a| a.user_id).collect();
+    let mut out: Vec<JoinCandidate> = Vec::new();
+    for a in accounts {
+        let Ok(cookie) = stored_cookie(&s, a.id) else { continue };
+        let friends = match s.api.friends_online(a.id, &cookie, a.user_id).await {
+            Ok(f) => f,
+            Err(e) => {
+                let _ = record_cookie_error(&app, &s, a.id, &e);
+                log::info!("friends of account {} not read: {e}", a.id);
+                continue;
+            }
+        };
+        for f in friends {
+            if mine.contains(&f.id) || out.iter().any(|c| c.user_id == f.id) {
+                continue;
+            }
+            let p = f.presence.unwrap_or_default();
+            out.push(JoinCandidate {
+                user_id: f.id,
+                username: f.name,
+                display_name: f.display_name,
+                account_id: None,
+                presence: Presence {
+                    kind: presence_kind(p.user_presence_type.as_deref()),
+                    last_location: p.last_location,
+                    place_id: p.place_id,
+                    root_place_id: p.root_place_id,
+                    universe_id: p.universe_id,
+                    game_id: p.game_instance_id,
+                },
+            });
+        }
+    }
+    Ok(out)
+}
+
+/// How copying an outfit to one account went.
+#[derive(Serialize, ts_rs::TS, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct OutfitResult {
+    pub account_id: i64,
+    /// Items it doesn't own, left off.
+    pub missing: u32,
+    pub error: Option<String>,
+}
+
+/// Dresses each of `to` like `from`: body type, scales, colours and every item they own of it.
+#[tauri::command]
+pub async fn outfit_copy(app: AppHandle, s: State<'_, App>, from: i64, to: Vec<i64>) -> Result<Vec<OutfitResult>> {
+    unlocked(&s)?;
+    not_too_many(&to)?;
+    let source = s.db.account(from)?;
+    let avatar = s.api.avatar(source.user_id).await?;
+    let mut out = Vec::new();
+    for id in to.into_iter().filter(|&id| id != from) {
+        let result = async {
+            let cookie = stored_cookie(&s, id)?;
+            s.api.wear(id, &cookie, &avatar).await.inspect_err(|e| {
+                let _ = record_cookie_error(&app, &s, id, e);
+            })
+        }
+        .await;
+        out.push(match result {
+            Ok(missing) => OutfitResult { account_id: id, missing: missing as u32, error: None },
+            Err(e) => OutfitResult { account_id: id, missing: 0, error: Some(e.message()) },
+        });
+    }
+    audit(&s, "outfit.copied", &source.username);
     Ok(out)
 }
 
@@ -5132,6 +5210,8 @@ pub(crate) fn set_settings(app: &AppHandle, s: &App, patch: SettingsPatch) -> Re
     if let Some(a) = patch.ask_browser_links { v.ask_browser_links = a }
     let self_update = patch.self_update.filter(|&u| u != v.self_update);
     if let Some(u) = self_update { v.self_update = u }
+    let beta_changed = patch.update_beta.filter(|&b| b != v.update_beta);
+    if let Some(b) = beta_changed { v.update_beta = b }
     if let Some(p) = patch.discord_presence { v.discord_presence = p }
     if let Some(mut r) = patch.discord_rpc {
         r.custom_details = r.custom_details.trim().chars().take(128).collect();
@@ -5147,6 +5227,12 @@ pub(crate) fn set_settings(app: &AppHandle, s: &App, patch: SettingsPatch) -> Re
             return Err(AppError::Invalid(tr!("The watcher looks every 15 to 720 minutes.")));
         }
         v.account_watch = w;
+    }
+    if let Some(m) = patch.close_idle_min {
+        if m > 240 {
+            return Err(AppError::Invalid(tr!("Stuck clients close after 1 to 240 minutes, or never (0).")));
+        }
+        v.close_idle_min = m;
     }
     for (hours, to) in [(patch.restart_every_h, &mut v.restart_every_h), (patch.close_after_h, &mut v.close_after_h)] {
         if let Some(h) = hours {
@@ -5264,6 +5350,9 @@ pub(crate) fn set_settings(app: &AppHandle, s: &App, patch: SettingsPatch) -> Re
     crate::tray::refresh(app);
     if let Some(u) = self_update {
         crate::self_update::switched(app, u);
+    } else if beta_changed.is_some() && v.self_update {
+        // Another channel: what's on offer is asked again.
+        crate::self_update::switched(app, true);
     }
     if remote_changed {
         s.remote.notify_settings_changed();

@@ -35,7 +35,7 @@ export const AREAS: readonly AreaDef[] = [
     groups: [
       { label: "settings.group.starting", ids: ["multi", "protectLogin", "launchDelay", "launchLoad", "closeGap", "launchArgs", "protectMain", "nameWindows"] },
       { label: "settings.group.multibox", ids: ["tileBorderless", "tileKeys"] },
-      { label: "settings.group.recovery", ids: ["autoRejoin", "autoRestart", "breaker", "restartEvery", "closeAfter", "antiAfk"] },
+      { label: "settings.group.recovery", ids: ["autoRejoin", "autoRestart", "breaker", "restartEvery", "closeAfter", "closeIdle", "antiAfk"] },
       { label: "settings.group.stopping", ids: ["panic", "closeGrace", "shutdown"] },
       { label: "settings.client", ids: ["defaultLauncher", "askBrowserLinks", "client", "autoUpdate"] },
     ],
@@ -58,7 +58,7 @@ export const AREAS: readonly AreaDef[] = [
   },
   { id: "remote", label: "settings.section.remote", icon: "globe", groups: [{ ids: ["remoteDashboard"], panel: "remote" }, { ids: ["localApi"] }] },
   { id: "data", label: "settings.section.data", icon: "database", groups: [{ ids: ["dataFolder", "backup", "autoBackup", "exportAll", "cache", "cleanLogs", "browserData"] }] },
-  { id: "about", label: "settings.section.about", icon: "info", groups: [{ ids: ["selfTest", "selfUpdate", "onlineCount", "news", "showSponsor", "rolimons", "version", "replayTour", "support"] }] },
+  { id: "about", label: "settings.section.about", icon: "info", groups: [{ ids: ["selfTest", "selfUpdate", "updateBeta", "onlineCount", "news", "showSponsor", "rolimons", "version", "replayTour", "support"] }] },
   {
     id: "shortcuts",
     label: "settings.section.shortcuts",

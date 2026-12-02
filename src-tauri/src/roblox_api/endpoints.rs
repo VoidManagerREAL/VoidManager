@@ -35,6 +35,12 @@ pub const JOIN_GAME: &str = "https://gamejoin.roblox.com/v1/join-game";
 // two POSTs are no longer listed there but are what the website calls.
 pub const FRIEND_STATUSES: &str = "https://friends.roblox.com/v1/users/{}/friends/statuses";
 pub const REQUEST_FRIENDSHIP: &str = "https://friends.roblox.com/v1/users/{}/request-friendship";
+/// A player's avatar: body type, scales, colours and what they wear (public).
+pub const AVATAR: &str = "https://avatar.roblox.com/v2/avatar/users/{}/avatar";
+pub const SET_WEARING: &str = "https://avatar.roblox.com/v2/avatar/set-wearing-assets";
+pub const SET_BODY_COLORS: &str = "https://avatar.roblox.com/v2/avatar/set-body-colors";
+pub const SET_SCALES: &str = "https://avatar.roblox.com/v1/avatar/set-scales";
+pub const SET_AVATAR_TYPE: &str = "https://avatar.roblox.com/v1/avatar/set-player-avatar-type";
 pub const ACCEPT_FRIEND: &str = "https://friends.roblox.com/v1/users/{}/accept-friend-request";
 pub const DECLINE_FRIEND: &str = "https://friends.roblox.com/v1/users/{}/decline-friend-request";
 /// Requests waiting for the signed-in account (cookie), newest first.

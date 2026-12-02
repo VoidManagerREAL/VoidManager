@@ -1,13 +1,15 @@
 import "../stats/stats.css";
 import "./macros.css";
-import { useEffect, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { listen } from "@tauri-apps/api/event";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, asError, type AccountSummary, type Macro, type MacroStep } from "../../api";
-import { useAccounts, useSetSettings, useSettings } from "../../data";
+import type { ColorTrigger } from "../../bindings/ColorTrigger";
+import { useThumbnail } from "../dashboard/useThumbnail";
+import { useAccounts, useInstances, useSetSettings, useSettings } from "../../data";
 import { t } from "../../i18n";
 import { Button, IconButton } from "../../ui/Button";
-import { Segmented } from "../../ui/controls";
+import { Segmented, Switch } from "../../ui/controls";
 import { Dialog } from "../../ui/Dialog";
 import { Input } from "../../ui/Field";
 import { HotkeyField } from "../../ui/HotkeyField";
@@ -64,7 +66,7 @@ export function MacrosView() {
             <Button size="md" icon="record" disabled={list.length >= 30} onClick={() => setRecording(true)}>
               {t("macros.record")}
             </Button>
-            <Button variant="primary" size="md" icon="plus" disabled={list.length >= 30} onClick={() => setEditing({ id: "", name: "", steps: [STARTERS.key()], times: 1, everyMin: 0, accounts: [] })}>
+            <Button variant="primary" size="md" icon="plus" disabled={list.length >= 30} onClick={() => setEditing({ id: "", name: "", steps: [STARTERS.key()], times: 1, everyMin: 0, accounts: [], trigger: null })}>
               {t("macros.new")}
             </Button>
           </div>
@@ -127,7 +129,7 @@ export function MacrosView() {
           onClose={() => setRecording(false)}
           onDone={(steps) => {
             setRecording(false);
-            setEditing({ id: "", name: recordedName(list), steps, times: 1, everyMin: 0, accounts: [] });
+            setEditing({ id: "", name: recordedName(list), steps, times: 1, everyMin: 0, accounts: [], trigger: null });
           }}
         />
       )}
@@ -172,7 +174,7 @@ function TemplatePicker({ onPick }: { onPick: (m: Macro) => void }) {
             <button
               type="button"
               className="macro-tpl"
-              onClick={() => onPick({ id: "", name: t(tp.name as Parameters<typeof t>[0]), steps: tp.steps, times: tp.times, everyMin: tp.everyMin, accounts: [] })}
+              onClick={() => onPick({ id: "", name: t(tp.name as Parameters<typeof t>[0]), steps: tp.steps, times: tp.times, everyMin: tp.everyMin, accounts: [], trigger: null })}
             >
               <span className="font-medium">{t(tp.name as Parameters<typeof t>[0])}</span>
               <span className="text-[13px] text-fg-3">{t(`${tp.name}Hint` as Parameters<typeof t>[0])}</span>
@@ -294,6 +296,7 @@ function Editor({ initial, accounts, onSave, onCancel }: { initial: Macro; accou
         />
         {m.accounts.length > 0 && <AccountPicker variant="chips" accounts={accounts} picked={m.accounts} onPicked={(accounts) => setM({ ...m, accounts })} label={t("macros.clients")} />}
       </div>
+      <TriggerFields trigger={m.trigger} onChange={(trigger) => setM({ ...m, trigger })} />
       <p className="meta">{t("macros.how")}</p>
       {error && <p role="alert" className="alert text-[13px]">{error}</p>}
       <div className="dlg-foot">
@@ -301,6 +304,91 @@ function Editor({ initial, accounts, onSave, onCancel }: { initial: Macro; accou
         <Button variant="primary" type="submit" busy={busy} disabled={!m.name.trim()}>{t("macros.save")}</Button>
       </div>
     </form>
+  );
+}
+
+/** "Run when a colour shows": a spot and a colour, picked by clicking a running client's live
+ * picture, or typed in. */
+function TriggerFields({ trigger, onChange }: { trigger: ColorTrigger | null; onChange: (t: ColorTrigger | null) => void }) {
+  const instances = (useInstances().data ?? []).filter((i) => i.state === "inGame");
+  const [which, setWhich] = useState(0);
+  const inst = instances[which] ?? instances[0];
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const covered = useRef(false);
+  useThumbnail(trigger ? (inst?.id ?? "") : "", canvas, 5, covered);
+  // The frame takes the picture's own shape, so a spot on it is a spot on the picture.
+  const [ratio, setRatio] = useState("16 / 9");
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      const c = canvas.current;
+      if (c && c.width > 1 && c.height > 1) setRatio(`${c.width} / ${c.height}`);
+    }, 500);
+    return () => clearInterval(id);
+  }, []);
+  const pick = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    const c = canvas.current;
+    if (!c || !trigger) return;
+    const r = c.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width;
+    const y = (e.clientY - r.top) / r.height;
+    if (x < 0 || x > 1 || y < 0 || y > 1) return;
+    const px = c.getContext("2d")?.getImageData(Math.round(x * (c.width - 1)), Math.round(y * (c.height - 1)), 1, 1).data;
+    const hex = px ? "#" + [px[0], px[1], px[2]].map((v) => v!.toString(16).padStart(2, "0")).join("") : trigger.color;
+    onChange({ ...trigger, x: Math.round(x * 1000) / 1000, y: Math.round(y * 1000) / 1000, color: hex });
+  };
+  return (
+    <div className="flex flex-col gap-2">
+      <label className="flex items-center justify-between gap-3">
+        <span className="flex flex-col">
+          <span className="text-[13px] font-medium">{t("macros.trigger")}</span>
+          <span className="text-xs text-fg-3">{t("macros.triggerHint")}</span>
+        </span>
+        <Switch label={t("macros.trigger")} checked={!!trigger} onChange={(on) => onChange(on ? { x: 0.5, y: 0.5, color: "#ffffff", tolerance: 8, cooldownS: 10 } : null)} />
+      </label>
+      {trigger && (
+        <div className="macro-trigger">
+          {inst ? (
+            <>
+              <div className="macro-trigger-frame" style={{ aspectRatio: ratio }}>
+                <canvas ref={canvas} className="macro-trigger-pic" onClick={pick} aria-label={t("macros.triggerPick")} />
+                <span className="macro-trigger-dot" style={{ left: `${trigger.x * 100}%`, top: `${trigger.y * 100}%`, background: trigger.color }} aria-hidden="true" />
+              </div>
+              {instances.length > 1 && (
+                <button type="button" className="chip chip-sm macro-trigger-next" onClick={() => setWhich((which + 1) % instances.length)}>
+                  {t("macros.triggerNext")}
+                </button>
+              )}
+            </>
+          ) : (
+            <p className="text-[13px] text-fg-3 p-3">{t("macros.triggerNoClient")}</p>
+          )}
+        </div>
+      )}
+      {trigger && (
+        <div className="flex flex-wrap items-end gap-3">
+          <label className="flex flex-col gap-1 text-[13px]">
+            {t("macros.triggerColour")}
+            <input type="color" className="macro-colour" value={trigger.color} onChange={(e) => onChange({ ...trigger, color: e.target.value })} />
+          </label>
+          <label className="flex flex-col gap-1 text-[13px]">
+            {t("macros.triggerX")}
+            <Num label={t("macros.triggerX")} unit={"%"} value={Math.round(trigger.x * 100)} min={0} max={100} onChange={(n) => onChange({ ...trigger, x: n / 100 })} />
+          </label>
+          <label className="flex flex-col gap-1 text-[13px]">
+            {t("macros.triggerY")}
+            <Num label={t("macros.triggerY")} unit={"%"} value={Math.round(trigger.y * 100)} min={0} max={100} onChange={(n) => onChange({ ...trigger, y: n / 100 })} />
+          </label>
+          <label className="flex flex-col gap-1 text-[13px]">
+            {t("macros.triggerTolerance")}
+            <Num label={t("macros.triggerTolerance")} unit={"%"} value={trigger.tolerance} min={0} max={100} onChange={(tolerance) => onChange({ ...trigger, tolerance })} />
+          </label>
+          <label className="flex flex-col gap-1 text-[13px]">
+            {t("macros.triggerCooldown")}
+            <Num label={t("macros.triggerCooldown")} unit={t("macros.triggerSeconds")} value={trigger.cooldownS} min={1} max={3600} onChange={(cooldownS) => onChange({ ...trigger, cooldownS })} />
+          </label>
+        </div>
+      )}
+    </div>
   );
 }
 

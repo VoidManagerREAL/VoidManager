@@ -391,6 +391,9 @@ pub struct Settings {
     /// Ask GitHub for a newer VoidManager at start and every 6 hours (`self_update`); it is offered,
     /// never installed without a click.
     pub self_update: bool,
+    /// The beta channel: test builds too (`self_update::wanted`). Off from a test build goes back
+    /// to the stable release.
+    pub update_beta: bool,
     /// Discord rich presence through the Discord app on this PC (`rpc`): "Playing VoidManager" with
     /// the game and how many alts run.
     pub discord_presence: bool,
@@ -406,6 +409,9 @@ pub struct Settings {
     /// Close each client once its account's run has lasted this many hours (0: off, else 1..=168);
     /// a rejoin or restart goes on with the same run. Same exceptions.
     pub close_after_h: u32,
+    /// Close a client that has been stuck loading (starting or joining, never reaching the game) this
+    /// many minutes (0: off, else 1..=240). Same exceptions.
+    pub close_idle_min: u32,
     /// Home's News tab: VoidManager's releases on GitHub, the Roblox DevForum and Roblox's newsroom, every
     /// 30 minutes while shown (`news`). Off: none of them is asked.
     pub news: bool,
@@ -973,11 +979,13 @@ impl Default for Settings {
             auto_update: false,
             ask_browser_links: false,
             self_update: true,
+            update_beta: false,
             discord_presence: true,
             discord_rpc: DiscordRpc::default(),
             online_count: true,
             restart_every_h: 0,
             close_after_h: 0,
+            close_idle_min: 0,
             news: true,
             show_sponsor: true,
             sign_in_watch: true,
@@ -1106,6 +1114,8 @@ pub struct SettingsPatch {
     #[ts(optional)]
     pub self_update: Option<bool>,
     #[ts(optional)]
+    pub update_beta: Option<bool>,
+    #[ts(optional)]
     pub discord_presence: Option<bool>,
     #[ts(optional)]
     pub discord_rpc: Option<DiscordRpc>,
@@ -1115,6 +1125,8 @@ pub struct SettingsPatch {
     pub restart_every_h: Option<u32>,
     #[ts(optional)]
     pub close_after_h: Option<u32>,
+    #[ts(optional)]
+    pub close_idle_min: Option<u32>,
     #[ts(optional)]
     pub news: Option<bool>,
     #[ts(optional)]
@@ -1288,12 +1300,31 @@ pub struct Macro {
     pub every_min: u32,
     /// The accounts whose clients it plays into; empty: every running client.
     pub accounts: Vec<i64>,
+    /// Also runs by itself in a client whenever this colour shows at a spot of its window
+    /// (`instances::triggers`).
+    pub trigger: Option<ColorTrigger>,
 }
 
 impl Default for Macro {
     fn default() -> Self {
-        Self { id: String::new(), name: String::new(), steps: Vec::new(), times: 1, every_min: 0, accounts: Vec::new() }
+        Self { id: String::new(), name: String::new(), steps: Vec::new(), times: 1, every_min: 0, accounts: Vec::new(), trigger: None }
     }
+}
+
+/// A macro's colour trigger: when the pixel at (`x`, `y`) (fractions of the client's window) is
+/// within `tolerance` of `color`, the macro runs in that client, then waits `cooldown_s`.
+#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct ColorTrigger {
+    pub x: f32,
+    pub y: f32,
+    /// `#rrggbb`.
+    pub color: String,
+    /// 0..=100: how far each channel may be from the colour, in percent.
+    pub tolerance: u8,
+    /// 1..=3600 seconds before it can fire again in the same client.
+    pub cooldown_s: u32,
 }
 
 /// One step of a macro.
@@ -1337,11 +1368,13 @@ pub struct Clicker {
     pub roblox_only: bool,
     /// The global key that starts and stops it; empty: none.
     pub hotkey: String,
+    /// Clicks only while its key is held down, instead of on and off with each press.
+    pub hold: bool,
 }
 
 impl Default for Clicker {
     fn default() -> Self {
-        Self { interval_ms: 100, button: ClickButton::Left, double: false, count: 0, point: None, roblox_only: true, hotkey: "F6".to_owned() }
+        Self { interval_ms: 100, button: ClickButton::Left, double: false, count: 0, point: None, roblox_only: true, hotkey: "F6".to_owned(), hold: false }
     }
 }
 

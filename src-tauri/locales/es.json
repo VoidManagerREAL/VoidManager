@@ -545,5 +545,8 @@
   "Couldn't reach the browser: {why}": "No se pudo contactar con el navegador: {why}",
   "Password: {password}": "Contraseña: {password}",
   "Type a message or pick a key to send.": "Escribe un mensaje o elige una tecla para enviar.",
-  "Broadcast": "Envío a todos"
+  "Broadcast": "Envío a todos",
+  "Stuck clients close after 1 to 240 minutes, or never (0).": "Los clientes atascados se cierran tras 1 a 240 minutos, o nunca (0).",
+  "Macro {name}'s colour trigger needs a spot, a colour, and a wait of 1 to 3600 seconds.": "El disparador de color de la macro {name} necesita un punto, un color y una espera de 1 a 3600 segundos.",
+  "Roblox's answer couldn't be read.": "No se pudo leer la respuesta de Roblox."
 }

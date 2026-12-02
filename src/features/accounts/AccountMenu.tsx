@@ -14,7 +14,7 @@ export type MenuAt = { id: number; x: number; y: number; from: HTMLElement; solo
 
 /** An account's menu in two labelled parts: what applies to the ticked rows (when this one is among
  * several), then what applies to this account alone. */
-export function AccountMenu({ at, account: a, selection, byId, live, canLaunch, onClose, onLaunch, onValidate, onRemove }: {
+export function AccountMenu({ at, account: a, selection, byId, live, canLaunch, onClose, onLaunch, onValidate, onRemove, onOutfit }: {
   at: MenuAt | null;
   /** The account `at` points at, as it is now (the checkboxes follow its edits). */
   account: AccountSummary | undefined;
@@ -28,6 +28,8 @@ export function AccountMenu({ at, account: a, selection, byId, live, canLaunch, 
   onLaunch: (ids: number[]) => void;
   onValidate: (ids: number[]) => void;
   onRemove: (ids: number[]) => void;
+  /** Copy this account's outfit to others. */
+  onOutfit?: (id: number) => void;
 }) {
   const update = useUpdateAccount();
   const ids = a && !at?.solo && selection.length > 1 && selection.includes(a.id) ? selection : a ? [a.id] : [];
@@ -65,6 +67,7 @@ export function AccountMenu({ at, account: a, selection, byId, live, canLaunch, 
           <MenuItem icon="external" onSelect={() => openUrl(`https://www.roblox.com/users/${a.userId}/profile`).catch(toastError)}>{t("accounts.menu.openProfile")}</MenuItem>
           <MenuItem icon="copy" onSelect={() => clip(a.username, t("accounts.menu.usernameCopied"))}>{t("accounts.menu.copyUsername")}</MenuItem>
           <MenuItem icon="copy" onSelect={() => clip(String(a.userId), t("accounts.menu.userIdCopied"))}>{t("accounts.menu.copyUserId")}</MenuItem>
+          {!many && onOutfit && <MenuItem icon="accounts" onSelect={() => onOutfit(a.id)}>{t("outfit.menu")}</MenuItem>}
           <MenuSeparator />
           {/* With several ticked these two are above, for all of them; MAIN is one account's. */}
           {!many && <MenuCheckItem checked={a.favourite} onChange={(favourite) => save({ favourite })}>{t("accounts.detail.favourite")}</MenuCheckItem>}

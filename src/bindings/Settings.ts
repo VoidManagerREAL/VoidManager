@@ -175,6 +175,10 @@ askBrowserLinks: boolean,
  */
 selfUpdate: boolean, 
 /**
+ * The beta channel: test builds too. Off from a test build goes back to the stable release.
+ */
+updateBeta: boolean, 
+/**
  * Discord rich presence through the Discord app on this PC (`rpc`): "Playing VoidManager" with
  * the game and how many alts run.
  */
@@ -199,6 +203,10 @@ restartEveryH: number,
  * a rejoin or restart goes on with the same run. Same exceptions.
  */
 closeAfterH: number, 
+/**
+ * Close a client that has been stuck loading this many minutes (0: off, else 1..=240).
+ */
+closeIdleMin: number, 
 /**
  * Home's News tab: VoidManager's releases on GitHub, the Roblox DevForum and Roblox's newsroom, every
  * 30 minutes while shown (`news`). Off: none of them is asked.

@@ -6,6 +6,7 @@ import type { ClickerState } from "./bindings/ClickerState";
 import type { Browser } from "./bindings/Browser";
 import type { Browsers } from "./bindings/Browsers";
 import type { SignUpFill } from "./bindings/SignUpFill";
+import type { OutfitResult } from "./bindings/OutfitResult";
 import type { BrowseNav } from "./bindings/BrowseNav";
 import type { GameSort } from "./bindings/GameSort";
 import type { GameStats } from "./bindings/GameStats";
@@ -280,6 +281,10 @@ export const api = {
   favouritesReorder: (ids: number[]) => invoke<void>("favourites_reorder", { ids }),
   /** Friends online plus the other stored accounts, for "Join user". */
   joinCandidates: (accountId: number) => invoke<JoinCandidate[]>("join_candidates", { accountId }),
+  /** Dresses each of `to` like `from` (items they don't own are left off). */
+  outfitCopy: (from: number, to: number[]) => invoke<OutfitResult[]>("outfit_copy", { from, to }),
+  /** The friends of every signed-in account together (your own accounts left out). */
+  joinCandidatesAll: () => invoke<JoinCandidate[]>("join_candidates_all"),
 
   instancesList: () => invoke<Instance[]>("instances_list"),
   /** Graceful unless `force`; not counted as an unexpected exit. */

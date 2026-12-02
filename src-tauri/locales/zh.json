@@ -533,5 +533,8 @@
   "Couldn't reach the browser: {why}": "无法连接到浏览器：{why}",
   "Password: {password}": "密码：{password}",
   "Type a message or pick a key to send.": "请输入消息或选择要发送的按键。",
-  "Broadcast": "群发"
+  "Broadcast": "群发",
+  "Stuck clients close after 1 to 240 minutes, or never (0).": "卡住的客户端在 1 到 240 分钟后关闭，或永不关闭（0）。",
+  "Macro {name}'s colour trigger needs a spot, a colour, and a wait of 1 to 3600 seconds.": "宏 {name} 的颜色触发需要位置、颜色以及 1 到 3600 秒的等待时间。",
+  "Roblox's answer couldn't be read.": "无法读取 Roblox 的响应。"
 }

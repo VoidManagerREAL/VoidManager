@@ -260,7 +260,7 @@ export function LaunchView({ accounts, picked, setPicked, sameServer, setSameSer
     fps > 0 ? { key: "fps", text: t("dashboard.fps", { fps }), edit: "#play-opt-fps input" } : null,
     bulk && together ? { key: "same", text: t("launch.sameServer"), edit: "#play-opt-same [role=switch]" } : null,
     bulk && spread ? { key: "spread", text: t("launch.spread"), edit: "#play-opt-spread [role=switch]" } : null,
-    layoutOn ? { key: "layout", text: `${t("launch.layout")} · ${t(layout === "fit" ? "launch.layoutFit" : "launch.layoutTiny")}`, edit: "#play-opt-layout [aria-pressed=true]" } : null,
+    layoutOn ? { key: "layout", text: `${t("launch.layout")} · ${t(layout === "fit" ? "launch.layoutFit" : layout === "main" ? "launch.layoutMain" : "launch.layoutTiny")}`, edit: "#play-opt-layout [aria-pressed=true]" } : null,
     settings?.lowGraphics && !fullQuality ? { key: "low", text: t("settings.lowGraphics") } : null,
   ].filter((c): c is Chip => c !== null);
   const edit = (selector: string) => {

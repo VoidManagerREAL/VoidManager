@@ -533,5 +533,8 @@
   "Couldn't reach the browser: {why}": "Không kết nối được với trình duyệt: {why}",
   "Password: {password}": "Mật khẩu: {password}",
   "Type a message or pick a key to send.": "Nhập tin nhắn hoặc chọn phím để gửi.",
-  "Broadcast": "Gửi hàng loạt"
+  "Broadcast": "Gửi hàng loạt",
+  "Stuck clients close after 1 to 240 minutes, or never (0).": "Client bị kẹt sẽ đóng sau 1 đến 240 phút, hoặc không bao giờ (0).",
+  "Macro {name}'s colour trigger needs a spot, a colour, and a wait of 1 to 3600 seconds.": "Bộ kích hoạt màu của macro {name} cần một điểm, một màu và thời gian chờ từ 1 đến 3600 giây.",
+  "Roblox's answer couldn't be read.": "Không đọc được phản hồi của Roblox."
 }
