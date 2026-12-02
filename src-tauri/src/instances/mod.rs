@@ -6,6 +6,8 @@ pub mod afk;
 pub mod clicker;
 pub mod recorder;
 pub mod triggers;
+pub mod focus;
+pub mod cache;
 pub(crate) mod audio;
 mod autopsy;
 mod capture;

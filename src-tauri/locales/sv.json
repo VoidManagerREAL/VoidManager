@@ -549,5 +549,11 @@
   "Stuck clients close after 1 to 240 minutes, or never (0).": "Fastnade klienter stängs efter 1 till 240 minuter, eller aldrig (0).",
   "Macro {name}'s colour trigger needs a spot, a colour, and a wait of 1 to 3600 seconds.": "Färgutlösaren för makrot {name} behöver en plats, en färg och en väntan på 1 till 3600 sekunder.",
   "Roblox's answer couldn't be read.": "Robloxs svar kunde inte läsas.",
-  "The RAM trimmer's limit is 100 to 8000 MB, or off (0).": "RAM-trimmerns gräns är 100 till 8000 MB, eller av (0)."
+  "The RAM trimmer's limit is 100 to 8000 MB, or off (0).": "RAM-trimmerns gräns är 100 till 8000 MB, eller av (0).",
+  "Fade background clients 10 to 90 percent, or not at all (0).": "Tona ner bakgrundsklienter 10 till 90 procent, eller inte alls (0).",
+  "Colour alert \"{name}\" in {account}'s client.": "Färglarm ”{name}” i {account}s klient.",
+  "Give the outfit a name.": "Ge outfiten ett namn.",
+  "The wardrobe holds {n} outfits. Delete one first.": "Garderoben rymmer {n} outfits. Ta bort en först.",
+  "Internet's back. Bringing the disconnected clients back.": "Internet är tillbaka. De frånkopplade klienterna tas tillbaka.",
+  "Internet's down. The Watcher waits for it to come back before relaunching anything.": "Internet är nere. Väktaren väntar tills det är tillbaka innan något startas om."
 }

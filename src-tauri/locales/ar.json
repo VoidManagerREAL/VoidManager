@@ -597,5 +597,11 @@
   "Stuck clients close after 1 to 240 minutes, or never (0).": "يُغلق العملاء العالقون بعد 1 إلى 240 دقيقة، أو لا يُغلقون أبدًا (0).",
   "Macro {name}'s colour trigger needs a spot, a colour, and a wait of 1 to 3600 seconds.": "يحتاج مُشغّل اللون في الماكرو {name} إلى نقطة ولون وانتظار من 1 إلى 3600 ثانية.",
   "Roblox's answer couldn't be read.": "تعذّرت قراءة رد Roblox.",
-  "The RAM trimmer's limit is 100 to 8000 MB, or off (0).": "حد تفريغ الذاكرة من 100 إلى 8000 ميغابايت، أو متوقف (0)."
+  "The RAM trimmer's limit is 100 to 8000 MB, or off (0).": "حد تفريغ الذاكرة من 100 إلى 8000 ميغابايت، أو متوقف (0).",
+  "Fade background clients 10 to 90 percent, or not at all (0).": "خفّت العملاء في الخلفية بنسبة 10 إلى 90 بالمئة، أو لا تخفّتها (0).",
+  "Colour alert \"{name}\" in {account}'s client.": "تنبيه لون «{name}» في عميل {account}.",
+  "Give the outfit a name.": "أعطِ الزي اسمًا.",
+  "The wardrobe holds {n} outfits. Delete one first.": "تتّسع الخزانة لـ {n} زيًا. احذف واحدًا أولًا.",
+  "Internet's back. Bringing the disconnected clients back.": "عاد الإنترنت. جارٍ إعادة العملاء المنقطعين.",
+  "Internet's down. The Watcher waits for it to come back before relaunching anything.": "انقطع الإنترنت. ينتظر الحارس عودته قبل إعادة تشغيل أي شيء."
 }

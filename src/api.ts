@@ -7,6 +7,8 @@ import type { Browser } from "./bindings/Browser";
 import type { Browsers } from "./bindings/Browsers";
 import type { SignUpFill } from "./bindings/SignUpFill";
 import type { OutfitResult } from "./bindings/OutfitResult";
+import type { WardrobeItem } from "./bindings/WardrobeItem";
+import type { PassOwners } from "./bindings/PassOwners";
 import type { BrowseNav } from "./bindings/BrowseNav";
 import type { GameSort } from "./bindings/GameSort";
 import type { GameStats } from "./bindings/GameStats";
@@ -282,6 +284,11 @@ export const api = {
   /** Friends online plus the other stored accounts, for "Join user". */
   joinCandidates: (accountId: number) => invoke<JoinCandidate[]>("join_candidates", { accountId }),
   /** Dresses each of `to` like `from` (items they don't own are left off). */
+  gamePassOwners: (passes: number[], accounts: number[]) => invoke<PassOwners[]>("game_pass_owners", { passes, accounts }),
+  wardrobeList: () => invoke<WardrobeItem[]>("wardrobe_list"),
+  wardrobeSave: (accountId: number, name: string) => invoke<WardrobeItem>("wardrobe_save", { accountId, name }),
+  wardrobeWear: (id: string, to: number[]) => invoke<OutfitResult[]>("wardrobe_wear", { id, to }),
+  wardrobeDelete: (id: string) => invoke<null>("wardrobe_delete", { id }),
   outfitCopy: (from: number, to: number[]) => invoke<OutfitResult[]>("outfit_copy", { from, to }),
   /** The friends of every signed-in account together (your own accounts left out). */
   joinCandidatesAll: () => invoke<JoinCandidate[]>("join_candidates_all"),
@@ -324,6 +331,11 @@ export const api = {
   clickerStart: () => invoke<void>("clicker_start"),
   clickerStop: () => invoke<void>("clicker_stop"),
   clickerState: () => invoke<ClickerState>("clicker_state"),
+  instancesScreenshot: (ids: string[]) => invoke<number>("instances_screenshot", { ids }),
+  robloxCacheSize: () => invoke<[number, number]>("roblox_cache_size"),
+  robloxCacheClean: () => invoke<[number, number]>("roblox_cache_clean"),
+  instanceVolume: (id: string) => invoke<[number, boolean] | null>("instance_volume", { id }),
+  instanceSetVolume: (id: string, volume: number) => invoke<boolean>("instance_set_volume", { id, volume }),
   /** Moves the client into the window layout's first slot (the big one in Main); false when it wasn't tiled. */
   instanceToMain: (id: string) => invoke<boolean>("instance_to_main", { id }),
   /** Types `text` into each picked client's chat (all when `accounts` is empty), or presses `key` in each. */

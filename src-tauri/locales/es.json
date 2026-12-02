@@ -549,5 +549,11 @@
   "Stuck clients close after 1 to 240 minutes, or never (0).": "Los clientes atascados se cierran tras 1 a 240 minutos, o nunca (0).",
   "Macro {name}'s colour trigger needs a spot, a colour, and a wait of 1 to 3600 seconds.": "El disparador de color de la macro {name} necesita un punto, un color y una espera de 1 a 3600 segundos.",
   "Roblox's answer couldn't be read.": "No se pudo leer la respuesta de Roblox.",
-  "The RAM trimmer's limit is 100 to 8000 MB, or off (0).": "El límite del recortador de RAM es de 100 a 8000 MB, o apagado (0)."
+  "The RAM trimmer's limit is 100 to 8000 MB, or off (0).": "El límite del recortador de RAM es de 100 a 8000 MB, o apagado (0).",
+  "Fade background clients 10 to 90 percent, or not at all (0).": "Atenúa los clientes de fondo entre 10 y 90 por ciento, o nada (0).",
+  "Colour alert \"{name}\" in {account}'s client.": "Alerta de color «{name}» en el cliente de {account}.",
+  "Give the outfit a name.": "Ponle un nombre al atuendo.",
+  "The wardrobe holds {n} outfits. Delete one first.": "El armario guarda {n} atuendos. Elimina uno primero.",
+  "Internet's back. Bringing the disconnected clients back.": "Volvió internet. Trayendo de vuelta a los clientes desconectados.",
+  "Internet's down. The Watcher waits for it to come back before relaunching anything.": "Se cayó internet. El vigilante espera a que vuelva antes de reiniciar nada."
 }

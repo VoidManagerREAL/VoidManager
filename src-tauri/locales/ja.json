@@ -537,5 +537,11 @@
   "Stuck clients close after 1 to 240 minutes, or never (0).": "止まったクライアントは 1〜240 分後に閉じます（0 で閉じません）。",
   "Macro {name}'s colour trigger needs a spot, a colour, and a wait of 1 to 3600 seconds.": "マクロ {name} の色トリガーには、位置、色、1〜3600 秒の待ち時間が必要です。",
   "Roblox's answer couldn't be read.": "Roblox の応答を読み取れませんでした。",
-  "The RAM trimmer's limit is 100 to 8000 MB, or off (0).": "メモリ解放のしきい値は 100〜8000 MB、またはオフ（0）です。"
+  "The RAM trimmer's limit is 100 to 8000 MB, or off (0).": "メモリ解放のしきい値は 100〜8000 MB、またはオフ（0）です。",
+  "Fade background clients 10 to 90 percent, or not at all (0).": "背景のクライアントは 10〜90％ 薄くするか、薄くしない（0）にしてください。",
+  "Colour alert \"{name}\" in {account}'s client.": "{account} のクライアントで色アラート「{name}」。",
+  "Give the outfit a name.": "コーデに名前を付けてください。",
+  "The wardrobe holds {n} outfits. Delete one first.": "ワードローブには {n} 着まで入ります。先にひとつ削除してください。",
+  "Internet's back. Bringing the disconnected clients back.": "インターネットが戻りました。切断されたクライアントを戻します。",
+  "Internet's down. The Watcher waits for it to come back before relaunching anything.": "インターネットが切れています。ウォッチャーは戻るまで再起動を待ちます。"
 }

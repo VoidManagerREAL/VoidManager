@@ -549,5 +549,11 @@
   "Stuck clients close after 1 to 240 minutes, or never (0).": "Isinasara ang mga naipit na client pagkatapos ng 1 hanggang 240 minuto, o hindi kailanman (0).",
   "Macro {name}'s colour trigger needs a spot, a colour, and a wait of 1 to 3600 seconds.": "Kailangan ng color trigger ng macro na {name} ng puwesto, kulay, at hintay na 1 hanggang 3600 segundo.",
   "Roblox's answer couldn't be read.": "Hindi mabasa ang sagot ng Roblox.",
-  "The RAM trimmer's limit is 100 to 8000 MB, or off (0).": "Ang limit ng RAM trimmer ay 100 hanggang 8000 MB, o naka-off (0)."
+  "The RAM trimmer's limit is 100 to 8000 MB, or off (0).": "Ang limit ng RAM trimmer ay 100 hanggang 8000 MB, o naka-off (0).",
+  "Fade background clients 10 to 90 percent, or not at all (0).": "Palabuin ang background client nang 10 hanggang 90 porsiyento, o hindi (0).",
+  "Colour alert \"{name}\" in {account}'s client.": "Color alert na \"{name}\" sa client ni {account}.",
+  "Give the outfit a name.": "Bigyan ng pangalan ang outfit.",
+  "The wardrobe holds {n} outfits. Delete one first.": "{n} outfit lang ang kasya sa wardrobe. Burahin muna ang isa.",
+  "Internet's back. Bringing the disconnected clients back.": "Bumalik na ang internet. Ibinabalik ang mga nadiskonektang client.",
+  "Internet's down. The Watcher waits for it to come back before relaunching anything.": "Walang internet. Hihintayin ng Watcher na bumalik ito bago mag-relaunch ng kahit ano."
 }

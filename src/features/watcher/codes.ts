@@ -40,3 +40,41 @@ export function codeOf(reason: string | null | undefined): number | null {
   }
   return null;
 }
+
+/** Codes with something the player can do about them; the key's text is `watch.fix.<name>`. */
+export const FIXES: Record<number, string> = {
+  264: "elsewhere",
+  267: "kicked",
+  273: "elsewhere",
+  277: "connection",
+  279: "connection",
+  282: "connection",
+  292: "connection",
+  517: "full",
+  522: "full",
+  524: "private",
+  529: "roblox",
+  610: "private",
+  769: "teleport",
+  773: "teleport",
+};
+
+/** What to do after an end: by its code when it has a fix, else by its kind (crash, hang, mem). */
+export function fixOf(kind: string, reason: string | null | undefined): string | null {
+  const code = codeOf(reason);
+  if (code !== null) return FIXES[code] ?? null;
+  return kind === "crash" ? "crash" : kind === "hang" ? "hang" : kind === "mem" ? "mem" : null;
+}
+
+/** A day of ends in short: how many of each kind and the account with the most (pure). */
+export function digestOf(ends: { kind: string; accountId: number }[]): { counts: Record<string, number>; worst: { accountId: number; n: number } | null } {
+  const counts: Record<string, number> = {};
+  const per = new Map<number, number>();
+  for (const e of ends) {
+    counts[e.kind] = (counts[e.kind] ?? 0) + 1;
+    per.set(e.accountId, (per.get(e.accountId) ?? 0) + 1);
+  }
+  let worst: { accountId: number; n: number } | null = null;
+  for (const [accountId, n] of per) if (n > 1 && (!worst || n > worst.n)) worst = { accountId, n };
+  return { counts, worst };
+}

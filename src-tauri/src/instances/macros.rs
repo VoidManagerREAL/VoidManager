@@ -95,7 +95,8 @@ pub fn checked(m: Macro, fresh: impl FnOnce() -> String) -> Result<Macro> {
     if name.is_empty() {
         return Err(AppError::Invalid(tr!("Give the macro a name.")));
     }
-    if m.steps.is_empty() || m.steps.len() > MAX_STEPS {
+    let alert_only = m.steps.is_empty() && m.trigger.as_ref().is_some_and(|t| t.notify);
+    if (m.steps.is_empty() && !alert_only) || m.steps.len() > MAX_STEPS {
         return Err(AppError::Invalid(tr!("A macro has 1 to {n} steps.", n = MAX_STEPS)));
     }
     for step in &m.steps {

@@ -2,6 +2,7 @@ import "./live.css";
 import { useRef, useState, type KeyboardEvent } from "react";
 import { keyName } from "../macros/steps";
 import { MultiboxCard } from "./MultiboxCard";
+import { SetupPacks } from "../packs/SetupPacks";
 import { meaningOf } from "../watcher/WatcherPanel";
 import { WatcherPanel } from "../watcher/WatcherPanel";
 import { api, type AccountSummary, type Instance } from "../../api";
@@ -12,7 +13,8 @@ import { Button, IconButton } from "../../ui/Button";
 import { Input } from "../../ui/Field";
 import { Segmented } from "../../ui/controls";
 import { Icon } from "../../ui/Icon";
-import { toastError } from "../../ui/Toast";
+import { Popover, useAnchor } from "../../ui/Popover";
+import { toast, toastError } from "../../ui/Toast";
 import { clientName } from "../dashboard/ClientCard";
 import { useThumbnail } from "../dashboard/useThumbnail";
 import type { PreviewFps } from "../dashboard/previewFps";
@@ -34,6 +36,18 @@ export function LiveView() {
   const [rate, setRateState] = useState<Rate>(() => RATES.find((r) => String(r) === readStored(RATE_KEY)) ?? 15);
   const [picked, setPicked] = useState<Set<number>>(new Set());
   const [size, setSizeState] = useState<Size>(() => SIZES.find((s) => s === readStored(SIZE_KEY)) ?? "m");
+  const [spot, setSpot] = useState<string | null>(null);
+  // Spotlight: one client in front, the others out of the way; ending it puts the tiles back.
+  const spotlight = async (id: string) => {
+    for (const o of instances) if (o.id !== id) await api.instanceShow(o.id, "minimize").catch(() => {});
+    await api.instanceShow(id, "focus").catch(toastError);
+    setSpot(id);
+  };
+  const unspot = async () => {
+    for (const o of instances) if (o.id !== spot) await api.instanceShow(o.id, "restore").catch(() => {});
+    setSpot(null);
+    if (layout !== "off") await api.instancesTile(false).catch(() => {});
+  };
   const setRate = (r: Rate) => {
     writeStored(RATE_KEY, String(r));
     setRateState(r);
@@ -52,6 +66,17 @@ export function LiveView() {
         <div className="flex flex-wrap items-center gap-2">
           <Segmented label={t("live.size")} value={size} options={SIZES.map((s) => ({ value: s, label: t(`live.size.${s}`) }))} onChange={setSize} />
           <Segmented label={t("live.rate")} value={rate} options={RATES.map((r) => ({ value: r, label: t("dashboard.fps", { fps: r }) }))} onChange={setRate} />
+          {instances.length > 0 && (
+            <Button size="md" icon="camera" onClick={() => void api.instancesScreenshot([]).then((n) => n > 0 && toast(t("live.snapped", { count: n, n })), toastError)}>
+              {t("live.snapAll")}
+            </Button>
+          )}
+          {spot && (
+            <Button size="md" icon="grid" onClick={() => void unspot()}>
+              {t("live.spotlightEnd")}
+            </Button>
+          )}
+          <SetupPacks />
           <Button size="md" icon="layoutSide" onClick={() => void api.overlayToggle().catch(toastError)}>
             {t("live.overlay")}
           </Button>
@@ -81,6 +106,7 @@ export function LiveView() {
               account={accounts.find((a) => a.id === i.accountId)}
               rate={rate}
               main={layout === "main"}
+              onSpot={() => void spotlight(i.id)}
               picked={picked.has(i.accountId)}
               onPick={(on) =>
                 setPicked((p) => {
@@ -135,7 +161,7 @@ function Broadcast({ accounts, picked }: { accounts: number[]; picked: number })
   );
 }
 
-function LiveTile({ inst: i, n, account, rate, main, picked, onPick }: { inst: Instance; n: number; account: AccountSummary | undefined; rate: Rate; main: boolean; picked: boolean; onPick: (on: boolean) => void }) {
+function LiveTile({ inst: i, n, account, rate, main, picked, onPick, onSpot }: { inst: Instance; n: number; account: AccountSummary | undefined; rate: Rate; main: boolean; picked: boolean; onPick: (on: boolean) => void; onSpot: () => void }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const covered = useRef(false);
   const { status, painted } = useThumbnail(i.id, canvas, rate, covered);
@@ -154,11 +180,49 @@ function LiveTile({ inst: i, n, account, rate, main, picked, onPick }: { inst: I
         <span className="live-name truncate">{name}</span>
         <span className="flex items-center ms-auto">
           <IconButton icon={picked ? "check" : "send"} size="sm" aria-pressed={picked} label={t("live.castPick", { name })} onClick={() => onPick(!picked)} />
+          <VolumeButton id={i.id} name={name} />
+          <IconButton icon="target" size="sm" label={t("live.spotlight", { name })} onClick={onSpot} />
+          <IconButton icon="camera" size="sm" label={t("live.snap", { name })} onClick={() => void api.instancesScreenshot([i.id]).catch(toastError)} />
           <IconButton icon="external" size="sm" label={t("live.pip", { name })} onClick={() => void api.pipOpen(i.id).catch(toastError)} />
           {main && <IconButton icon="expand" size="sm" label={t("live.makeMain", { name })} onClick={() => void api.instanceToMain(i.id).catch(toastError)} />}
           <IconButton icon="minimize" size="sm" label={t("live.minimize", { name })} onClick={() => void api.instanceShow(i.id, status === "minimized" ? "restore" : "minimize").catch(toastError)} />
         </span>
       </div>
     </li>
+  );
+}
+
+/** The client's own volume: a slider in a popover (the per-client mixer). */
+function VolumeButton({ id, name }: { id: string; name: string }) {
+  const [vol, setVol] = useState<number | null>(null);
+  const anchor = useAnchor();
+  const pop = `vol-${id.replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  return (
+    <>
+      <IconButton icon="volume" size="sm" popoverTarget={pop} style={anchor.style} label={t("live.volume", { name })} />
+      <Popover id={pop} anchor={anchor.name} placement="above-center" role="dialog" label={t("live.volume", { name })} onToggle={(o) => o && void api.instanceVolume(id).then((v) => setVol(v ? v[0] : null), () => setVol(null))}>
+        <div className="live-vol">
+          {vol === null ? (
+            <span className="text-[12px] text-fg-3">{t("live.volumeNone")}</span>
+          ) : (
+            <>
+              <input
+                type="range"
+                min={0}
+                max={100}
+                value={vol}
+                aria-label={t("live.volume", { name })}
+                onChange={(e) => {
+                  const v = Number(e.target.value);
+                  setVol(v);
+                  void api.instanceSetVolume(id, v).catch(() => {});
+                }}
+              />
+              <span className="tabular-nums text-[12px] w-8 text-end">{vol}</span>
+            </>
+          )}
+        </div>
+      </Popover>
+    </>
   );
 }

@@ -59,6 +59,12 @@ fn public_of(nets: &[Seen]) -> bool {
     nets.iter().any(|n| n.category == NLM_NETWORK_CATEGORY_PUBLIC && n.connectivity.0 & internet != 0)
 }
 
+/// Whether any connected network reaches the internet (pure).
+fn online_of(nets: &[Seen]) -> bool {
+    let internet = NLM_CONNECTIVITY_IPV4_INTERNET.0 | NLM_CONNECTIVITY_IPV6_INTERNET.0;
+    nets.iter().any(|n| n.connectivity.0 & internet != 0)
+}
+
 /// Reads the connected networks; not public when Windows can't say (logged).
 pub fn scan() -> NetworkStatus {
     // On its own thread: COM as multithreaded on the main thread breaks the window's
@@ -68,10 +74,10 @@ pub fn scan() -> NetworkStatus {
         Err(windows::core::Error::empty())
     });
     match read {
-        Ok(nets) => NetworkStatus { public: public_of(&nets) },
+        Ok(nets) => NetworkStatus { public: public_of(&nets), online: online_of(&nets) },
         Err(e) => {
             log::warn!("couldn't read the network category: {e}");
-            NetworkStatus { public: false }
+            NetworkStatus { public: false, online: true }
         }
     }
 }
@@ -121,7 +127,19 @@ pub fn spawn(app: AppHandle) {
             sleep(TICK);
             let s = app.state::<App>();
             let now = scan();
-            if now != s.network.get() {
+            let before = s.network.get();
+            // Outage guard: while the internet is down the Watcher's relaunches wait (they fail
+            // the launch check and are tried again); when it's back they all go at once.
+            if before.online != now.online {
+                log::info!("network: {}", if now.online { "internet back" } else { "internet down" });
+                if now.online {
+                    crate::instances::rejoin::retry_now();
+                    crate::commands::notice(&app, false, tr!("Internet's back. Bringing the disconnected clients back."));
+                } else if !s.tracker.clients().is_empty() {
+                    crate::commands::notice(&app, true, tr!("Internet's down. The Watcher waits for it to come back before relaunching anything."));
+                }
+            }
+            if now != before {
                 log::info!("network: {}", if now.public { "public" } else { "not public" });
                 s.network.set(now.clone());
                 let _ = app.emit("app://network", now);
@@ -178,5 +196,9 @@ mod tests {
         // Both IPv4 and IPv6 internet bits.
         let both = net(NLM_NETWORK_CATEGORY_PUBLIC, NLM_CONNECTIVITY(NLM_CONNECTIVITY_IPV4_INTERNET.0 | NLM_CONNECTIVITY_IPV6_INTERNET.0));
         assert!(public_of(&[both]));
+        // Online: any category, as long as it reaches the internet.
+        assert!(!online_of(&[]));
+        assert!(!online_of(&[net(NLM_NETWORK_CATEGORY_PUBLIC, NLM_CONNECTIVITY_IPV4_LOCALNETWORK), net(NLM_NETWORK_CATEGORY_PUBLIC, NLM_CONNECTIVITY_DISCONNECTED)]));
+        assert!(online_of(&[net(NLM_NETWORK_CATEGORY_PUBLIC, NLM_CONNECTIVITY_IPV6_INTERNET)]));
     }
 }

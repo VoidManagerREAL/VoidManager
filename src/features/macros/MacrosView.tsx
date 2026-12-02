@@ -255,7 +255,7 @@ function Editor({ initial, accounts, onSave, onCancel }: { initial: Macro; accou
               <div className="flex items-center ms-auto">
                 <IconButton icon="chevron" className="rotate-180" size="sm" label={t("macros.up")} disabled={i === 0} onClick={() => move(i, -1)} />
                 <IconButton icon="chevron" size="sm" label={t("macros.down")} disabled={i === m.steps.length - 1} onClick={() => move(i, 1)} />
-                <IconButton icon="x" size="sm" label={t("macros.removeStep")} disabled={m.steps.length === 1} onClick={() => setM({ ...m, steps: m.steps.filter((_, j) => j !== i) })} />
+                <IconButton icon="x" size="sm" label={t("macros.removeStep")} disabled={m.steps.length === 1 && !m.trigger?.notify} onClick={() => setM({ ...m, steps: m.steps.filter((_, j) => j !== i) })} />
               </div>
             </li>
           ))}
@@ -343,7 +343,7 @@ function TriggerFields({ trigger, onChange }: { trigger: ColorTrigger | null; on
           <span className="text-[13px] font-medium">{t("macros.trigger")}</span>
           <span className="text-xs text-fg-3">{t("macros.triggerHint")}</span>
         </span>
-        <Switch label={t("macros.trigger")} checked={!!trigger} onChange={(on) => onChange(on ? { x: 0.5, y: 0.5, color: "#ffffff", tolerance: 8, cooldownS: 10 } : null)} />
+        <Switch label={t("macros.trigger")} checked={!!trigger} onChange={(on) => onChange(on ? { x: 0.5, y: 0.5, color: "#ffffff", tolerance: 8, cooldownS: 10, notify: false } : null)} />
       </label>
       {trigger && (
         <div className="macro-trigger">
@@ -385,6 +385,10 @@ function TriggerFields({ trigger, onChange }: { trigger: ColorTrigger | null; on
           <label className="flex flex-col gap-1 text-[13px]">
             {t("macros.triggerCooldown")}
             <Num label={t("macros.triggerCooldown")} unit={t("macros.triggerSeconds")} value={trigger.cooldownS} min={1} max={3600} onChange={(cooldownS) => onChange({ ...trigger, cooldownS })} />
+          </label>
+          <label className="flex items-center gap-2 text-[13px] self-end pb-2" title={t("macros.triggerNotifyHint")}>
+            <Switch label={t("macros.triggerNotify")} checked={trigger.notify} onChange={(notify) => onChange({ ...trigger, notify })} />
+            {t("macros.triggerNotify")}
           </label>
         </div>
       )}

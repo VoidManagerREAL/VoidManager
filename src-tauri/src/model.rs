@@ -373,6 +373,14 @@ pub struct Settings {
     /// The RAM trimmer: a client whose memory goes over this many MB is trimmed (at most every 30 s,
     /// never the one in front); 0: off, else 100..=8000.
     pub trim_above_mb: u32,
+    /// Only the client in front plays sound; the others are muted (`instances::focus`).
+    pub sound_follows_focus: bool,
+    /// Clients not in front drawn this many percent see-through; 0: off, else 10..=90.
+    pub fade_background: u8,
+    /// While playing a client, resting the pointer on another client's window brings it forward.
+    pub hover_focus: bool,
+    /// Each client's window border in its account's colour (Windows 11).
+    pub color_frames: bool,
     /// Give each client its own share of the CPU cores (round-robin) unless its limits say.
     pub auto_spread: bool,
     /// Divide the CPU among the clients: each gets a cap that shrinks as more run
@@ -679,6 +687,8 @@ pub struct RemoteStatus {
 pub struct NetworkStatus {
     /// A connected Public network with internet access.
     pub public: bool,
+    /// Some connected network reaches the internet (true when Windows can't say).
+    pub online: bool,
 }
 
 /// What Boost's "Trim RAM now" did (`instances_trim_all`).
@@ -974,6 +984,10 @@ impl Default for Settings {
             mem_throttle: MemThrottle::default(),
             trim_every_min: 0,
             trim_above_mb: 0,
+            sound_follows_focus: false,
+            fade_background: 0,
+            hover_focus: false,
+            color_frames: false,
             auto_spread: false,
             fair_cap: false,
             adaptive: Adaptive::default(),
@@ -1103,6 +1117,14 @@ pub struct SettingsPatch {
     pub trim_every_min: Option<u32>,
     #[ts(optional)]
     pub trim_above_mb: Option<u32>,
+    #[ts(optional)]
+    pub sound_follows_focus: Option<bool>,
+    #[ts(optional)]
+    pub fade_background: Option<u8>,
+    #[ts(optional)]
+    pub hover_focus: Option<bool>,
+    #[ts(optional)]
+    pub color_frames: Option<bool>,
     #[ts(optional)]
     pub auto_spread: Option<bool>,
     #[ts(optional)]
@@ -1331,6 +1353,9 @@ pub struct ColorTrigger {
     pub tolerance: u8,
     /// 1..=3600 seconds before it can fire again in the same client.
     pub cooldown_s: u32,
+    /// Colour alert: also says so in VoidManager and on your phone. A macro with no steps only alerts.
+    #[serde(default)]
+    pub notify: bool,
 }
 
 /// One step of a macro.

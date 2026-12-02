@@ -561,5 +561,11 @@
   "Stuck clients close after 1 to 240 minutes, or never (0).": "Zaglavljeni klijenti se zatvaraju nakon 1 do 240 minuta, ili nikad (0).",
   "Macro {name}'s colour trigger needs a spot, a colour, and a wait of 1 to 3600 seconds.": "Okidač boje makroa {name} treba mjesto, boju i čekanje od 1 do 3600 sekundi.",
   "Roblox's answer couldn't be read.": "Robloxov odgovor se nije mogao pročitati.",
-  "The RAM trimmer's limit is 100 to 8000 MB, or off (0).": "Granica čistača RAM-a je 100 do 8000 MB, ili isključeno (0)."
+  "The RAM trimmer's limit is 100 to 8000 MB, or off (0).": "Granica čistača RAM-a je 100 do 8000 MB, ili isključeno (0).",
+  "Fade background clients 10 to 90 percent, or not at all (0).": "Zatamni pozadinske klijente od 10 do 90 posto, ili nikako (0).",
+  "Colour alert \"{name}\" in {account}'s client.": "Upozorenje boje „{name}” u klijentu računa {account}.",
+  "Give the outfit a name.": "Daj odjeći naziv.",
+  "The wardrobe holds {n} outfits. Delete one first.": "Garderoba prima {n} odjeća. Prvo obriši jednu.",
+  "Internet's back. Bringing the disconnected clients back.": "Internet je vraćen. Vraćam isključene klijente.",
+  "Internet's down. The Watcher waits for it to come back before relaunching anything.": "Interneta nema. Čuvar čeka da se vrati prije nego što išta ponovo pokrene."
 }

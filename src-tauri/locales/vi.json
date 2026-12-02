@@ -537,5 +537,11 @@
   "Stuck clients close after 1 to 240 minutes, or never (0).": "Client bị kẹt sẽ đóng sau 1 đến 240 phút, hoặc không bao giờ (0).",
   "Macro {name}'s colour trigger needs a spot, a colour, and a wait of 1 to 3600 seconds.": "Bộ kích hoạt màu của macro {name} cần một điểm, một màu và thời gian chờ từ 1 đến 3600 giây.",
   "Roblox's answer couldn't be read.": "Không đọc được phản hồi của Roblox.",
-  "The RAM trimmer's limit is 100 to 8000 MB, or off (0).": "Ngưỡng dọn RAM là 100 đến 8000 MB, hoặc tắt (0)."
+  "The RAM trimmer's limit is 100 to 8000 MB, or off (0).": "Ngưỡng dọn RAM là 100 đến 8000 MB, hoặc tắt (0).",
+  "Fade background clients 10 to 90 percent, or not at all (0).": "Làm mờ client nền từ 10 đến 90 phần trăm, hoặc không (0).",
+  "Colour alert \"{name}\" in {account}'s client.": "Cảnh báo màu \"{name}\" trong client của {account}.",
+  "Give the outfit a name.": "Hãy đặt tên cho bộ đồ.",
+  "The wardrobe holds {n} outfits. Delete one first.": "Tủ đồ chứa được {n} bộ. Hãy xoá một bộ trước.",
+  "Internet's back. Bringing the disconnected clients back.": "Đã có mạng lại. Đang đưa các client bị rớt quay lại.",
+  "Internet's down. The Watcher waits for it to come back before relaunching anything.": "Mất mạng. Bộ canh gác chờ mạng trở lại rồi mới khởi chạy lại."
 }

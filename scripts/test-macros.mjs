@@ -24,7 +24,7 @@ console.log("macros ok");
 // Share codes round-trip; anything else is refused.
 {
   const { shareCode, fromShareCode, TEMPLATES } = await import("../src/features/macros/steps.ts");
-  const m = { id: "m3", name: "Jump ✓", steps: TEMPLATES[1].steps, times: 20, everyMin: 0, accounts: [4, 5], trigger: { x: 0.25, y: 0.5, color: "#30c060", tolerance: 8, cooldownS: 10 } };
+  const m = { id: "m3", name: "Jump ✓", steps: TEMPLATES[1].steps, times: 20, everyMin: 0, accounts: [4, 5], trigger: { x: 0.25, y: 0.5, color: "#30c060", tolerance: 8, cooldownS: 10, notify: false } };
   const back = fromShareCode(shareCode(m));
   assert.deepEqual(back, { ...m, id: "", accounts: [] });
   assert.equal(fromShareCode("hello"), null);

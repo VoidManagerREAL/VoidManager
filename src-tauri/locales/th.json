@@ -537,5 +537,11 @@
   "Stuck clients close after 1 to 240 minutes, or never (0).": "ไคลเอนต์ที่ค้างจะปิดหลัง 1 ถึง 240 นาที หรือไม่ปิดเลย (0)",
   "Macro {name}'s colour trigger needs a spot, a colour, and a wait of 1 to 3600 seconds.": "ตัวเรียกด้วยสีของมาโคร {name} ต้องมีจุด สี และเวลารอ 1 ถึง 3600 วินาที",
   "Roblox's answer couldn't be read.": "อ่านคำตอบของ Roblox ไม่ได้",
-  "The RAM trimmer's limit is 100 to 8000 MB, or off (0).": "ค่าของตัวล้างหน่วยความจำคือ 100 ถึง 8000 MB หรือปิด (0)"
+  "The RAM trimmer's limit is 100 to 8000 MB, or off (0).": "ค่าของตัวล้างหน่วยความจำคือ 100 ถึง 8000 MB หรือปิด (0)",
+  "Fade background clients 10 to 90 percent, or not at all (0).": "ทำให้ไคลเอนต์เบื้องหลังจาง 10 ถึง 90 เปอร์เซ็นต์ หรือไม่จางเลย (0)",
+  "Colour alert \"{name}\" in {account}'s client.": "การแจ้งเตือนสี \"{name}\" ในไคลเอนต์ของ {account}",
+  "Give the outfit a name.": "ตั้งชื่อชุด",
+  "The wardrobe holds {n} outfits. Delete one first.": "ตู้เสื้อผ้าเก็บได้ {n} ชุด ลบหนึ่งชุดก่อน",
+  "Internet's back. Bringing the disconnected clients back.": "อินเทอร์เน็ตกลับมาแล้ว กำลังพาไคลเอนต์ที่หลุดกลับมา",
+  "Internet's down. The Watcher waits for it to come back before relaunching anything.": "อินเทอร์เน็ตหลุด ผู้เฝ้าระวังจะรอให้กลับมาก่อนเปิดอะไรใหม่"
 }

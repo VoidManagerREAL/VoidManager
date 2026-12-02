@@ -561,5 +561,11 @@
   "Stuck clients close after 1 to 240 minutes, or never (0).": "Зависшие клиенты закрываются через 1–240 минут или никогда (0).",
   "Macro {name}'s colour trigger needs a spot, a colour, and a wait of 1 to 3600 seconds.": "Цветовому триггеру макроса {name} нужны точка, цвет и пауза от 1 до 3600 секунд.",
   "Roblox's answer couldn't be read.": "Не удалось прочитать ответ Roblox.",
-  "The RAM trimmer's limit is 100 to 8000 MB, or off (0).": "Порог очистки памяти — от 100 до 8000 МБ, или выключено (0)."
+  "The RAM trimmer's limit is 100 to 8000 MB, or off (0).": "Порог очистки памяти — от 100 до 8000 МБ, или выключено (0).",
+  "Fade background clients 10 to 90 percent, or not at all (0).": "Приглушайте фоновые клиенты на 10–90 процентов или не приглушайте (0).",
+  "Colour alert \"{name}\" in {account}'s client.": "Цветовое оповещение «{name}» в клиенте {account}.",
+  "Give the outfit a name.": "Назовите образ.",
+  "The wardrobe holds {n} outfits. Delete one first.": "В гардеробе помещается {n} образов. Сначала удалите один.",
+  "Internet's back. Bringing the disconnected clients back.": "Интернет вернулся. Возвращаем отключённые клиенты.",
+  "Internet's down. The Watcher waits for it to come back before relaunching anything.": "Интернет пропал. Страж ждёт его возвращения, прежде чем что-то перезапускать."
 }

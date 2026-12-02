@@ -1,0 +1,38 @@
+.packs {
+  display: grid;
+  gap: 8px;
+}
+.pack {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: color-mix(in oklab, var(--bg-2) 70%, transparent);
+  transition: border-color 0.15s, background 0.15s;
+}
+.pack:hover {
+  border-color: color-mix(in oklab, var(--accent) 55%, var(--line));
+}
+.pack[data-on] {
+  border-color: var(--accent);
+  background: color-mix(in oklab, var(--accent) 12%, var(--bg-2));
+}
+.pack-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 10px;
+  color: var(--accent);
+  background: color-mix(in oklab, var(--accent) 16%, transparent);
+}
+.pack-on {
+  margin-inline-start: auto;
+  font-size: 12px;
+  color: var(--accent);
+  white-space: nowrap;
+}

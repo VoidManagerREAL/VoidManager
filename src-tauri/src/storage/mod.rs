@@ -1886,6 +1886,7 @@ mod tests {
             custom_flags: None,
             clear_client_limits: None,
             profile: None,
+            archived: None,
         };
 
         db.update_account(id, &p).unwrap();

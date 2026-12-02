@@ -7,4 +7,8 @@ export type NetworkStatus = {
 /**
  * A connected Public network with internet access.
  */
-public: boolean, };
+public: boolean, 
+/**
+ * Some connected network reaches the internet (true when Windows can't say).
+ */
+online: boolean, };

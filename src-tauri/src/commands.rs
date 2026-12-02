@@ -2960,6 +2960,81 @@ pub fn overlay_toggle(app: AppHandle, s: State<'_, App>) -> Result<bool> {
     Ok(true)
 }
 
+/// Roblox's cache: [bytes, files].
+#[tauri::command]
+pub async fn roblox_cache_size() -> Result<(u64, u32)> {
+    blocking(crate::instances::cache::size).await
+}
+
+/// Cleans Roblox's cache: [bytes, files] freed.
+#[tauri::command]
+pub async fn roblox_cache_clean() -> Result<(u64, u32)> {
+    blocking(crate::instances::cache::clean).await
+}
+
+/// The client's own volume, 0..=100, and whether it's muted; None before it has made a sound.
+#[tauri::command]
+pub async fn instance_volume(s: State<'_, App>, id: String) -> Result<Option<(u32, bool)>> {
+    let pid = s.tracker.window_pid(&id).ok_or(AppError::NotFound)?;
+    blocking(move || Ok(crate::instances::audio::volume_of(pid).map(|(v, m)| ((v * 100.0).round() as u32, m)))).await?
+}
+
+/// Sets the client's own volume, 0..=100 (the per-client mixer on Live).
+#[tauri::command]
+pub async fn instance_set_volume(s: State<'_, App>, id: String, volume: u32) -> Result<bool> {
+    let pid = s.tracker.window_pid(&id).ok_or(AppError::NotFound)?;
+    blocking(move || Ok(crate::instances::audio::set_volume(pid, volume.min(100) as f32 / 100.0))).await?
+}
+
+/// Saves a full-size picture of each client (`ids`; every running one when empty) to
+/// Pictures\VoidManager and shows the newest in Explorer. How many were saved.
+#[tauri::command]
+pub async fn instances_screenshot(app: AppHandle, s: State<'_, App>, ids: Vec<String>) -> Result<u32> {
+    use tauri::Manager as _;
+    let accounts = s.db.accounts().unwrap_or_default();
+    let mut want: Vec<(u32, String)> = Vec::new();
+    for (id, pid, _, _) in s.tracker.clients() {
+        if !ids.is_empty() && !ids.contains(&id) {
+            continue;
+        }
+        let Some(inst) = s.tracker.get(&id) else { continue };
+        let name = accounts.iter().find(|a| a.id == inst.account_id).map_or_else(|| format!("client-{pid}"), |a| a.username.clone());
+        want.push((pid, name));
+    }
+    if want.is_empty() {
+        return Ok(0);
+    }
+    let dir = app.path().picture_dir().map_err(|_| AppError::NotFound)?.join("VoidManager");
+    let shown = blocking(move || -> Result<(u32, Option<std::path::PathBuf>)> {
+        std::fs::create_dir_all(&dir)?;
+        // Ask for a full-size picture of each, then give the captures a moment.
+        for (pid, _) in &want {
+            let _ = crate::instances::window::preview(Some(*pid), Some(7680), false);
+        }
+        std::thread::sleep(std::time::Duration::from_millis(600));
+        let stamp = now_ms();
+        let (mut saved, mut last) = (0, None);
+        for (pid, name) in want {
+            let Some(shot) = crate::instances::window::preview(Some(pid), None, false).shot else { continue };
+            let t = &shot.thumb;
+            let (Ok(w), Ok(h)) = (u16::try_from(t.width), u16::try_from(t.height)) else { continue };
+            let safe: String = name.chars().map(|c| if c.is_ascii_alphanumeric() || c == '_' { c } else { '-' }).collect();
+            let path = dir.join(format!("{safe} {stamp}.jpg"));
+            let mut out = Vec::new();
+            if jpeg_encoder::Encoder::new(&mut out, 92).encode(&t.rgba, w, h, jpeg_encoder::ColorType::Rgba).is_ok() && std::fs::write(&path, out).is_ok() {
+                saved += 1;
+                last = Some(path);
+            }
+        }
+        Ok((saved, last))
+    })
+    .await??;
+    if let Some(p) = &shown.1 {
+        reveal(&app, p);
+    }
+    Ok(shown.0)
+}
+
 // ---------- auto clicker ----------
 
 #[tauri::command]
@@ -3882,6 +3957,132 @@ pub async fn outfit_copy(app: AppHandle, s: State<'_, App>, from: i64, to: Vec<i
     }
     audit(&s, "outfit.copied", &source.username);
     Ok(out)
+}
+
+/// One game pass and which accounts own it (the game pass checker).
+#[derive(Serialize, ts_rs::TS, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct PassOwners {
+    pub id: i64,
+    /// The accounts asked about that own it.
+    pub owners: Vec<i64>,
+}
+
+/// Which of `accounts` (every one when empty) own each of `passes`.
+#[tauri::command]
+pub async fn game_pass_owners(s: State<'_, App>, passes: Vec<i64>, accounts: Vec<i64>) -> Result<Vec<PassOwners>> {
+    let users: Vec<(i64, i64)> = s.db.accounts()?.iter().filter(|a| accounts.is_empty() || accounts.contains(&a.id)).map(|a| (a.id, a.user_id)).take(60).collect();
+    unlocked(&s)?;
+    let cookies: Vec<(i64, i64, Secret)> = users.into_iter().filter_map(|(acc, user)| Some((acc, user, stored_cookie(&s, acc).ok()?))).collect();
+    let mut out = Vec::new();
+    for id in passes.into_iter().take(60) {
+        let mut owners = Vec::new();
+        for (acc, user, cookie) in &cookies {
+            if s.api.owns_pass(*acc, cookie, *user, id).await.unwrap_or(false) {
+                owners.push(*acc);
+            }
+        }
+        out.push(PassOwners { id, owners });
+    }
+    Ok(out)
+}
+
+/// The wardrobe: outfits saved from accounts, kept in `settings` under `WARDROBE_KEY` as JSON.
+const WARDROBE_KEY: &str = "wardrobe";
+const WARDROBE_MAX: usize = 60;
+
+#[derive(Serialize, serde::Deserialize, Clone)]
+#[serde(rename_all = "camelCase")]
+struct Saved {
+    id: String,
+    name: String,
+    from: String,
+    saved_at: i64,
+    avatar: serde_json::Value,
+}
+
+/// One saved outfit, as the UI sees it.
+#[derive(Serialize, ts_rs::TS, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct WardrobeItem {
+    pub id: String,
+    pub name: String,
+    /// The account it was saved from.
+    pub from: String,
+    pub saved_at: i64,
+    /// What it wears: how many items.
+    pub items: u32,
+}
+
+fn wardrobe(s: &App) -> Vec<Saved> {
+    s.db.setting_value(WARDROBE_KEY).ok().flatten().and_then(|raw| serde_json::from_str(&raw).ok()).unwrap_or_default()
+}
+
+fn set_wardrobe(s: &App, list: &[Saved]) -> Result<()> {
+    let raw = serde_json::to_string(list).map_err(|e| AppError::Internal(e.to_string()))?;
+    s.db.set_setting_value(WARDROBE_KEY, Some(&raw))
+}
+
+fn item_of(v: &Saved) -> WardrobeItem {
+    let items = v.avatar.get("assets").and_then(|a| a.as_array()).map_or(0, |a| a.len() as u32);
+    WardrobeItem { id: v.id.clone(), name: v.name.clone(), from: v.from.clone(), saved_at: v.saved_at, items }
+}
+
+#[tauri::command(async)]
+pub fn wardrobe_list(s: State<'_, App>) -> Vec<WardrobeItem> {
+    wardrobe(&s).iter().map(item_of).collect()
+}
+
+/// Saves what `account_id` wears now under `name`.
+#[tauri::command]
+pub async fn wardrobe_save(s: State<'_, App>, account_id: i64, name: String) -> Result<WardrobeItem> {
+    let name: String = name.trim().chars().take(40).collect();
+    if name.is_empty() {
+        return Err(AppError::Invalid(tr!("Give the outfit a name.")));
+    }
+    let mut list = wardrobe(&s);
+    if list.len() >= WARDROBE_MAX {
+        return Err(AppError::Invalid(tr!("The wardrobe holds {n} outfits. Delete one first.", n = WARDROBE_MAX)));
+    }
+    let a = s.db.account(account_id)?;
+    let avatar = s.api.avatar(a.user_id).await?;
+    let v = Saved { id: uuid::Uuid::new_v4().to_string(), name, from: a.username, saved_at: now_ms(), avatar };
+    let item = item_of(&v);
+    list.insert(0, v);
+    set_wardrobe(&s, &list)?;
+    Ok(item)
+}
+
+/// Puts a saved outfit on each of `to`.
+#[tauri::command]
+pub async fn wardrobe_wear(app: AppHandle, s: State<'_, App>, id: String, to: Vec<i64>) -> Result<Vec<OutfitResult>> {
+    unlocked(&s)?;
+    not_too_many(&to)?;
+    let saved = wardrobe(&s).into_iter().find(|v| v.id == id).ok_or(AppError::NotFound)?;
+    let mut out = Vec::new();
+    for acc in to {
+        let result = async {
+            let cookie = stored_cookie(&s, acc)?;
+            s.api.wear(acc, &cookie, &saved.avatar).await.inspect_err(|e| {
+                let _ = record_cookie_error(&app, &s, acc, e);
+            })
+        }
+        .await;
+        out.push(match result {
+            Ok(missing) => OutfitResult { account_id: acc, missing: missing as u32, error: None },
+            Err(e) => OutfitResult { account_id: acc, missing: 0, error: Some(e.message()) },
+        });
+    }
+    Ok(out)
+}
+
+#[tauri::command(async)]
+pub fn wardrobe_delete(s: State<'_, App>, id: String) -> Result<()> {
+    let mut list = wardrobe(&s);
+    list.retain(|v| v.id != id);
+    set_wardrobe(&s, &list)
 }
 
 /// Every account's time in each place, the most played first (Browse's Playtime).
@@ -5233,6 +5434,21 @@ pub(crate) fn set_settings(app: &AppHandle, s: &App, patch: SettingsPatch) -> Re
             return Err(AppError::Invalid(tr!("The RAM trimmer's limit is 100 to 8000 MB, or off (0).")));
         }
         v.trim_above_mb = mb;
+    }
+    if let Some(on) = patch.sound_follows_focus {
+        v.sound_follows_focus = on;
+    }
+    if let Some(f) = patch.fade_background {
+        if f != 0 && !(10..=90).contains(&f) {
+            return Err(AppError::Invalid(tr!("Fade background clients 10 to 90 percent, or not at all (0).")));
+        }
+        v.fade_background = f;
+    }
+    if let Some(on) = patch.hover_focus {
+        v.hover_focus = on;
+    }
+    if let Some(on) = patch.color_frames {
+        v.color_frames = on;
     }
     if let Some(m) = patch.close_idle_min {
         if m > 240 {

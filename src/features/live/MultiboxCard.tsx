@@ -65,6 +65,29 @@ export function MultiboxCard({ count }: { count: number }) {
           })
         }
       />
+      <div className="mb-focus">
+        <span className="text-[12px] text-fg-3">{t("live.focusTitle")}</span>
+        <div className="flex flex-wrap gap-x-6 gap-y-2">
+          {(
+            [
+              ["soundFollowsFocus", "live.soundFollows", "live.soundFollowsHint"],
+              ["hoverFocus", "live.hoverFocus", "live.hoverFocusHint"],
+              ["colorFrames", "live.colorFrames", "live.colorFramesHint"],
+            ] as const
+          ).map(([key, label, hint]) => (
+            <label key={key} className="flex items-center gap-2 text-[13px]" title={t(hint)}>
+              <Switch label={t(label)} checked={s[key]} onChange={(on) => void save({ [key]: on })} />
+              {t(label)}
+            </label>
+          ))}
+        </div>
+        <Segmented
+          label={t("live.fade")}
+          value={String(s.fadeBackground)}
+          options={["0", "30", "50", "70"].map((v) => ({ value: v, label: v === "0" ? t("live.fadeOff") : `${v}%` }))}
+          onChange={(v) => void save({ fadeBackground: Number(v) })}
+        />
+      </div>
       {layout !== "off" && (
         <div className="flex flex-wrap gap-x-6 gap-y-2">
           <label className="flex items-center gap-2 text-[13px]">

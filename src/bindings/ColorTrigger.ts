@@ -16,4 +16,8 @@ tolerance: number,
 /**
  * 1..=3600 seconds before it can fire again in the same client.
  */
-cooldownS: number, };
+cooldownS: number, 
+/**
+ * Colour alert: also says so in VoidManager and on your phone. A macro with no steps only alerts.
+ */
+notify: boolean, };

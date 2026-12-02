@@ -198,3 +198,22 @@
     stroke-dasharray: 2 2;
   }
 }
+
+.live-vol {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.6rem 0.8rem;
+  min-width: 12rem;
+}
+.live-vol input[type="range"] {
+  flex: 1;
+  accent-color: var(--accent);
+}
+.mb-focus {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding-top: 0.7rem;
+  border-top: 1px solid var(--line);
+}

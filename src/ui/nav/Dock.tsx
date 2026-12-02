@@ -1,4 +1,7 @@
 import { useState, type KeyboardEvent } from "react";
+import { Dialog } from "../Dialog";
+import { Switch } from "../controls";
+import { readStored, writeStored } from "../stored";
 import { motion } from "motion/react";
 import { t } from "../../i18n";
 import { Icon } from "../Icon";
@@ -18,6 +21,19 @@ function ordered(leaves: IslandLeaf[], ids: string[]): IslandLeaf[] {
   return [...leaves].sort((a, b) => at(a) - at(b));
 }
 
+/** Which places the person moved: tools pinned to the dock, main places sent to More. */
+type DockPrefs = { pinned: string[]; hidden: string[] };
+const PREFS_KEY = "voidmanager.dock";
+function readPrefs(): DockPrefs {
+  try {
+    const v = JSON.parse(readStored(PREFS_KEY) ?? "{}");
+    const list = (x: unknown) => (Array.isArray(x) ? x.filter((i): i is string => typeof i === "string") : []);
+    return { pinned: list(v.pinned), hidden: list(v.hidden) };
+  } catch {
+    return { pinned: [], hidden: [] };
+  }
+}
+
 /** VoidManager's dock: every main place as an icon on a floating glass bar at the bottom of the
  * window. The place on screen opens into a pill with its name; the others name themselves on
  * hover. The tools sit behind "More", Settings at the end. Left and right arrows move along it. */
@@ -26,9 +42,19 @@ export function Dock({ model }: { model: IslandModel }) {
   const [first] = useState(() => !laid);
   laid = true;
   const more = useAnchor();
-  const main = ordered(model.main, model.mainOrder.ids);
+  const [prefs, setPrefsState] = useState(readPrefs);
+  const [editing, setEditing] = useState(false);
+  const setPrefs = (p: DockPrefs) => {
+    writeStored(PREFS_KEY, JSON.stringify(p));
+    setPrefsState(p);
+  };
+  const allMain = ordered(model.main, model.mainOrder.ids);
   const tools = model.groups[0];
-  const toolLeaves = tools ? ordered(tools.children, tools.order?.ids ?? []) : [];
+  const allTools = tools ? ordered(tools.children, tools.order?.ids ?? []) : [];
+  // At least one main place always stays on the dock.
+  const main = [...allMain.filter((l) => !prefs.hidden.includes(l.id)), ...allTools.filter((l) => prefs.pinned.includes(l.id))];
+  const shownMain = main.length ? main : allMain.slice(0, 1);
+  const toolLeaves = [...allMain.filter((l) => !shownMain.includes(l)), ...allTools.filter((l) => !shownMain.includes(l))];
   const toolCurrent = toolLeaves.find((l) => l.current);
   let n = 0;
 
@@ -55,8 +81,8 @@ export function Dock({ model }: { model: IslandModel }) {
       animate={{ y: 0, opacity: 1 }}
       transition={SPRING.snappy}
     >
-      <ul className="dock-list">{main.map(item)}</ul>
-      {tools && toolLeaves.length > 0 && (
+      <ul className="dock-list">{shownMain.map(item)}</ul>
+      {tools && (
         <>
           <span className="dock-sep" aria-hidden="true" />
           <ul className="dock-list">
@@ -81,7 +107,40 @@ export function Dock({ model }: { model: IslandModel }) {
                 {l.label}
               </MenuItem>
             ))}
+            <div className="menu-sep" role="separator" />
+            <MenuItem icon="sliders" onSelect={() => setEditing(true)}>
+              {t("dock.edit")}
+            </MenuItem>
           </Popover>
+          <Dialog open={editing} onClose={() => setEditing(false)} title={t("dock.edit")} width={380}>
+            <p className="text-[13px] text-fg-2 mb-3">{t("dock.editHint")}</p>
+            <ul className="flex flex-col gap-1 max-h-[55vh] overflow-y-auto">
+              {[...allMain, ...allTools].map((l) => {
+                const isMain = allMain.includes(l);
+                const on = isMain ? !prefs.hidden.includes(l.id) : prefs.pinned.includes(l.id);
+                const flip = (v: boolean) =>
+                  setPrefs(
+                    isMain
+                      ? { ...prefs, hidden: v ? prefs.hidden.filter((x) => x !== l.id) : [...prefs.hidden, l.id] }
+                      : { ...prefs, pinned: v ? [...prefs.pinned, l.id] : prefs.pinned.filter((x) => x !== l.id) },
+                  );
+                return (
+                  <li key={l.id}>
+                    <label className="flex items-center gap-3 py-1.5 px-1 text-[13.5px]">
+                      <Icon name={l.icon} size={17} />
+                      <span className="flex-1">{l.label}</span>
+                      <Switch label={l.label} checked={on} onChange={flip} />
+                    </label>
+                  </li>
+                );
+              })}
+            </ul>
+            <div className="flex justify-end mt-3">
+              <button type="button" className="btn btn-md" onClick={() => setPrefs({ pinned: [], hidden: [] })}>
+                {t("dock.reset")}
+              </button>
+            </div>
+          </Dialog>
         </>
       )}
       <span className="dock-sep" aria-hidden="true" />

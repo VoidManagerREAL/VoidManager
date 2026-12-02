@@ -1443,7 +1443,7 @@ mod tests {
 
         let req = BulkRequest { account_ids: vec![1], target: LaunchTarget::Place { place_id: 1, launch_data: None }, delay_ms: 0, same_server: SameServer::PickFirst, fps_cap: None, retry: None };
         let progress = new_progress("b".into(), &req, &accounts(&[1]));
-        *b.batch() = Some(Batch { progress, cancel: Arc::new(AtomicBool::new(false)) });
+        *b.batch() = Some(Batch { progress, cancel: Arc::new(AtomicBool::new(false)), paused: Arc::new(AtomicBool::new(false)) });
         assert!(b.begin_rejoin().is_none() && b.any_busy());
     }
 

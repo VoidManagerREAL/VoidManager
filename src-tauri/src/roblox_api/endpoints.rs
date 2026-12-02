@@ -35,6 +35,8 @@ pub const JOIN_GAME: &str = "https://gamejoin.roblox.com/v1/join-game";
 // two POSTs are no longer listed there but are what the website calls.
 pub const FRIEND_STATUSES: &str = "https://friends.roblox.com/v1/users/{}/friends/statuses";
 pub const REQUEST_FRIENDSHIP: &str = "https://friends.roblox.com/v1/users/{}/request-friendship";
+/// Whether a player owns a game pass (item type 1); the URL is built in `owns_pass`.
+pub const OWNS_PASS: &str = "https://inventory.roblox.com/v1/users/{}/items/1/{}/is-owned";
 /// A player's avatar: body type, scales, colours and what they wear (public).
 pub const AVATAR: &str = "https://avatar.roblox.com/v2/avatar/users/{}/avatar";
 pub const SET_WEARING: &str = "https://avatar.roblox.com/v2/avatar/set-wearing-assets";

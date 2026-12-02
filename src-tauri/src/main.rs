@@ -629,6 +629,7 @@ fn init(app: &TauriApp, data_dir: &Path, moved_from: Option<&Path>) -> std::resu
     instances::Tracker::spawn(app.handle().clone());
     instances::afk::spawn(app.handle().clone());
     instances::triggers::spawn(app.handle().clone());
+    instances::focus::spawn(app.handle().clone());
     instances::titles::spawn(app.handle().clone());
     session::spawn(app.handle().clone());
     network::spawn(app.handle().clone());
@@ -920,6 +921,16 @@ fn main() {
             commands::broadcast,
             commands::join_candidates_all,
             commands::outfit_copy,
+            commands::instance_volume,
+            commands::instances_screenshot,
+            commands::roblox_cache_size,
+            commands::wardrobe_list,
+            commands::game_pass_owners,
+            commands::wardrobe_save,
+            commands::wardrobe_wear,
+            commands::wardrobe_delete,
+            commands::roblox_cache_clean,
+            commands::instance_set_volume,
             commands::pip_open,
             commands::overlay_toggle,
             commands::browsers_installed,

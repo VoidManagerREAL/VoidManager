@@ -7,7 +7,7 @@ import { fmtNum, t } from "../../i18n";
 import { Button } from "../../ui/Button";
 import { OffOrNumberField, Segmented, Switch } from "../../ui/controls";
 import { Num } from "../../ui/motion";
-import { toastError } from "../../ui/Toast";
+import { toast, toastError } from "../../ui/Toast";
 import { isRunning } from "../launch/Running";
 import { PRESETS, presetOf, type Preset } from "./presets";
 
@@ -33,6 +33,7 @@ export function BoostView() {
         <div className="boost-cols">
           {settings && <RamTrimmer s={settings} />}
           {settings && <CpuLimiter s={settings} />}
+          <CacheCleaner />
         </div>
       </div>
     </main>
@@ -236,5 +237,43 @@ function Row({ label, hint, children }: { label: string; hint: string; children:
       </div>
       {children}
     </div>
+  );
+}
+
+const mb = (b: number) => fmtNum(Math.round(b / 1_048_576));
+
+/** Roblox's cache cleaner: what Roblox downloads and rebuilds by itself, freed in one go. */
+function CacheCleaner() {
+  const [size, setSize] = useState<[number, number] | null>(null);
+  const [busy, setBusy] = useState(false);
+  const running = (useInstances().data ?? []).some(isRunning);
+  useEffect(() => {
+    void api.robloxCacheSize().then(setSize, () => setSize(null));
+  }, []);
+  const clean = async () => {
+    setBusy(true);
+    try {
+      const [freed] = await api.robloxCacheClean();
+      toast(t("boost.cacheFreed", { mb: mb(freed) }));
+      setSize(await api.robloxCacheSize());
+    } catch (e) {
+      toastError(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <section className="panel stats-section" aria-labelledby="boost-cache">
+      <div className="flex items-center gap-3">
+        <div className="flex flex-col gap-0.5 flex-1 min-w-0">
+          <h2 id="boost-cache" className="section-title">{t("boost.cache")}</h2>
+          <p className="text-[13px] text-fg-2">{size ? t("boost.cacheSize", { mb: mb(size[0]), files: fmtNum(size[1]) }) : t("boost.cacheHint")}</p>
+        </div>
+        <Button size="md" icon="trash" busy={busy} disabled={!size || size[1] === 0} onClick={() => void clean()}>
+          {t("boost.cacheClean")}
+        </Button>
+      </div>
+      <p className="meta">{running ? t("boost.cacheRunning") : t("boost.cacheHint")}</p>
+    </section>
   );
 }

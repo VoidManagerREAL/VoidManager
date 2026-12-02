@@ -537,5 +537,11 @@
   "Stuck clients close after 1 to 240 minutes, or never (0).": "Klien macet ditutup setelah 1 sampai 240 menit, atau tidak pernah (0).",
   "Macro {name}'s colour trigger needs a spot, a colour, and a wait of 1 to 3600 seconds.": "Pemicu warna makro {name} butuh titik, warna, dan jeda 1 sampai 3600 detik.",
   "Roblox's answer couldn't be read.": "Jawaban Roblox tidak bisa dibaca.",
-  "The RAM trimmer's limit is 100 to 8000 MB, or off (0).": "Batas pemangkas RAM 100 sampai 8000 MB, atau mati (0)."
+  "The RAM trimmer's limit is 100 to 8000 MB, or off (0).": "Batas pemangkas RAM 100 sampai 8000 MB, atau mati (0).",
+  "Fade background clients 10 to 90 percent, or not at all (0).": "Pudarkan klien latar 10 sampai 90 persen, atau tidak sama sekali (0).",
+  "Colour alert \"{name}\" in {account}'s client.": "Peringatan warna \"{name}\" di klien {account}.",
+  "Give the outfit a name.": "Beri nama outfit.",
+  "The wardrobe holds {n} outfits. Delete one first.": "Lemari muat {n} outfit. Hapus satu dulu.",
+  "Internet's back. Bringing the disconnected clients back.": "Internet sudah kembali. Mengembalikan klien yang terputus.",
+  "Internet's down. The Watcher waits for it to come back before relaunching anything.": "Internet putus. Penjaga menunggu sampai kembali sebelum menjalankan ulang apa pun."
 }

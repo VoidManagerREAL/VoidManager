@@ -9,7 +9,7 @@ import { Icon } from "../../ui/Icon";
 import { toastError } from "../../ui/Toast";
 import { accountName, ago } from "../accounts/shared";
 import { CRASH_KINDS } from "../crashes/kinds";
-import { codeOf } from "./codes";
+import { codeOf, digestOf, fixOf } from "./codes";
 
 const DAY = 24 * 3_600_000;
 
@@ -31,6 +31,7 @@ export function WatcherPanel() {
   const on = !!s?.autoRejoin && !!s?.autoRestartOnCrash;
   const recent = useMemo(() => crashes.filter((c) => Date.now() - c.at < DAY && c.kind !== "timed" && c.kind !== "mem"), [crashes]);
   const brought = running.reduce((n, i) => n + i.rejoins, 0);
+  const digest = useMemo(() => digestOf(recent), [recent]);
   const name = (id: number) => {
     const a = accounts.find((x) => x.id === id);
     return a ? accountName(a) : "?";
@@ -54,15 +55,28 @@ export function WatcherPanel() {
         </Button>
       </div>
       {recent.length > 0 && (
+        <p className="watch-digest">
+          {(["disconnect", "crash", "hang"] as const)
+            .filter((k) => digest.counts[k])
+            .map((k) => t(`watch.digest.${k}`, { count: digest.counts[k], n: digest.counts[k] }))
+            .join(", ")}
+          {digest.worst && <> · {t("watch.digest.worst", { name: name(digest.worst.accountId), n: digest.worst.n })}</>}
+        </p>
+      )}
+      {recent.length > 0 && (
         <ul className="watch-list" aria-label={t("watch.recent")}>
-          {recent.slice(0, 6).map((c) => (
-            <li key={c.id} className="watch-row" data-kind={c.kind}>
-              <span className="watch-dot" aria-hidden="true" />
-              <span className="font-medium truncate">{name(c.accountId)}</span>
-              <span className="text-fg-2 truncate flex-1">{meaningOf(c)}</span>
-              <span className="meta whitespace-nowrap">{ago(c.at)}</span>
-            </li>
-          ))}
+          {recent.slice(0, 6).map((c) => {
+            const fix = fixOf(c.kind, c.reason);
+            return (
+              <li key={c.id} className="watch-row" data-kind={c.kind}>
+                <span className="watch-dot" aria-hidden="true" />
+                <span className="font-medium truncate">{name(c.accountId)}</span>
+                <span className="text-fg-2 truncate flex-1">{meaningOf(c)}</span>
+                <span className="meta whitespace-nowrap">{ago(c.at)}</span>
+                {fix && <span className="watch-fix">{t(`watch.fix.${fix}` as Key)}</span>}
+              </li>
+            );
+          })}
         </ul>
       )}
       {recent.length === 0 && on && <p className="text-[13px] text-fg-3">{t("watch.quiet")}</p>}

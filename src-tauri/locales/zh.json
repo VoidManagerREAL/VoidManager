@@ -537,5 +537,11 @@
   "Stuck clients close after 1 to 240 minutes, or never (0).": "卡住的客户端在 1 到 240 分钟后关闭，或永不关闭（0）。",
   "Macro {name}'s colour trigger needs a spot, a colour, and a wait of 1 to 3600 seconds.": "宏 {name} 的颜色触发需要位置、颜色以及 1 到 3600 秒的等待时间。",
   "Roblox's answer couldn't be read.": "无法读取 Roblox 的响应。",
-  "The RAM trimmer's limit is 100 to 8000 MB, or off (0).": "内存清理阈值为 100 到 8000 MB，或关闭（0）。"
+  "The RAM trimmer's limit is 100 to 8000 MB, or off (0).": "内存清理阈值为 100 到 8000 MB，或关闭（0）。",
+  "Fade background clients 10 to 90 percent, or not at all (0).": "后台客户端淡化 10 到 90 百分比，或不淡化（0）。",
+  "Colour alert \"{name}\" in {account}'s client.": "{account} 的客户端出现颜色提醒「{name}」。",
+  "Give the outfit a name.": "请给装扮起个名字。",
+  "The wardrobe holds {n} outfits. Delete one first.": "衣橱最多放 {n} 套装扮。请先删除一套。",
+  "Internet's back. Bringing the disconnected clients back.": "网络已恢复。正在让掉线的客户端回来。",
+  "Internet's down. The Watcher waits for it to come back before relaunching anything.": "网络已断开。守卫会等网络恢复后再重新启动。"
 }

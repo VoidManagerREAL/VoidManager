@@ -561,5 +561,11 @@
   "Stuck clients close after 1 to 240 minutes, or never (0).": "Zawieszone klienty zamykają się po 1–240 minutach albo nigdy (0).",
   "Macro {name}'s colour trigger needs a spot, a colour, and a wait of 1 to 3600 seconds.": "Wyzwalacz koloru makra {name} potrzebuje miejsca, koloru i czekania od 1 do 3600 sekund.",
   "Roblox's answer couldn't be read.": "Nie udało się odczytać odpowiedzi Robloxa.",
-  "The RAM trimmer's limit is 100 to 8000 MB, or off (0).": "Próg czyszczenia RAM to 100–8000 MB albo wyłączony (0)."
+  "The RAM trimmer's limit is 100 to 8000 MB, or off (0).": "Próg czyszczenia RAM to 100–8000 MB albo wyłączony (0).",
+  "Fade background clients 10 to 90 percent, or not at all (0).": "Przygaszaj klienty w tle o 10 do 90 procent albo wcale (0).",
+  "Colour alert \"{name}\" in {account}'s client.": "Alert koloru „{name}” w kliencie {account}.",
+  "Give the outfit a name.": "Nazwij strój.",
+  "The wardrobe holds {n} outfits. Delete one first.": "Garderoba mieści {n} strojów. Najpierw usuń jeden.",
+  "Internet's back. Bringing the disconnected clients back.": "Internet wrócił. Przywracam rozłączone klienty.",
+  "Internet's down. The Watcher waits for it to come back before relaunching anything.": "Nie ma internetu. Strażnik czeka na jego powrót, zanim cokolwiek uruchomi ponownie."
 }

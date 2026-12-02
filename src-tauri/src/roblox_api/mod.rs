@@ -470,6 +470,15 @@ impl Client {
 
     /// `GET apis.roblox.com/universes/v1/places/{placeId}/universe` (no cookie): the place's
     /// universe; `{"universeId": null}` (unknown place) → None, as is an id ≤ 0 (no call).
+    /// Whether `user_id` owns game pass `pass_id` (`OWNS_PASS`), asked as that account itself:
+    /// since 2026 Roblox hides a private inventory from everyone else.
+    pub async fn owns_pass(&self, account_id: i64, cookie: &Secret, user_id: i64, pass_id: i64) -> Result<bool> {
+        let route = endpoints::OWNS_PASS;
+        let url = format!("https://inventory.roblox.com/v1/users/{user_id}/items/1/{pass_id}/is-owned");
+        let (_, bytes, _) = self.request(Method::GET, route, &url, None, account_id, Some(cookie)).await?;
+        Ok(serde_json::from_slice::<Value>(&bytes).ok().and_then(|v| v.as_bool()).unwrap_or(false))
+    }
+
     pub async fn place_universe(&self, place_id: i64) -> Result<Option<i64>> {
         if place_id <= 0 {
             return Ok(None);
@@ -1368,3 +1377,4 @@ fn enabled_methods(config: TwoStepConfig) -> Vec<String> {
 fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
     m.lock().unwrap_or_else(|e| e.into_inner())
 }
+

@@ -2,12 +2,14 @@
 // their prices and its badges with how rare they are. Opened from Browse (Popular, Playtime, its
 // toolbar on a game page) and the Servers view.
 import { useId, useState, type ReactNode } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { api, type GameBadge, type GamePass, type GameStats } from "../../api";
-import { qk } from "../../data";
+import { qk, useAccounts } from "../../data";
 import { fmtDate, fmtNum, t } from "../../i18n";
 import { Skeleton } from "../../ui/Bits";
-import { IconButton } from "../../ui/Button";
+import { Button, IconButton } from "../../ui/Button";
+import { errorText } from "../settings/kit/rowError";
+import { accountName } from "../accounts/shared";
 import { Drawer } from "../../ui/Drawer";
 import { num, StatGrid, type Stat } from "../../ui/StatGrid";
 import { Tabs } from "../../ui/Tabs";
@@ -163,13 +165,40 @@ export function Listed<T extends { id: number; name: string; iconUrl: string | n
 function Passes({ list, more }: { list: GamePass[] | null; more: boolean }) {
   // For sale first, cheapest first; then the ones off sale.
   const sorted = list && [...list].sort((a, b) => (a.price ?? Infinity) - (b.price ?? Infinity));
+  const accounts = (useAccounts().data ?? []).filter((a) => a.status === "valid");
+  // The game pass checker: which of your accounts own each, asked only when wanted.
+  const owners = useMutation({ mutationFn: () => api.gamePassOwners((sorted ?? []).map((p) => p.id), accounts.map((a) => a.id)) });
+  const ownersOf = (id: number) => owners.data?.find((o) => o.id === id)?.owners ?? [];
+  const nameOf = (id: number) => {
+    const a = accounts.find((x) => x.id === id);
+    return a ? accountName(a) : "?";
+  };
   return (
-    <Listed
-      list={sorted}
-      more={more}
-      empty={t("game.noPasses")}
-      side={(p) => <span className={`mono flex-none ${p.price === null ? "text-fg-3" : ""}`}>{p.price === null ? t("game.offSale") : t("game.price", { price: fmtNum(p.price) })}</span>}
-    />
+    <>
+      {!!sorted?.length && accounts.length > 0 && (
+        <div className="flex items-center gap-2 pb-2">
+          <Button size="sm" icon="accounts" busy={owners.isPending} onClick={() => owners.mutate()}>
+            {t("game.passOwners")}
+          </Button>
+          {owners.error && <span className="text-[12px] text-danger">{errorText(owners.error)}</span>}
+        </div>
+      )}
+      <Listed
+        list={sorted}
+        more={more}
+        empty={t("game.noPasses")}
+        side={(p) => (
+          <span className="flex-none flex flex-col items-end gap-0.5">
+            <span className={`mono ${p.price === null ? "text-fg-3" : ""}`}>{p.price === null ? t("game.offSale") : t("game.price", { price: fmtNum(p.price) })}</span>
+            {owners.data && (
+              <span className="text-[12px] text-fg-2 max-w-[16rem] truncate" title={ownersOf(p.id).map(nameOf).join(", ")}>
+                {ownersOf(p.id).length ? t("game.passOwnedBy", { names: ownersOf(p.id).map(nameOf).join(", ") }) : t("game.passNobody")}
+              </span>
+            )}
+          </span>
+        )}
+      />
+    </>
   );
 }
 

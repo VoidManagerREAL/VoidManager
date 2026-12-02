@@ -87,7 +87,7 @@ let settings: Settings = {
   theme: "dark", accent: "#7e4dff", look: { base: "dark", colors: {} }, corners: 100, backgroundDim: 60, backgroundMotion: "focused", density: "detailed", autoLockMinutes: 15, lockOnSessionLock: true, clipboardClearSeconds: 30, cacheMinutes: 10,
   multiInstance: true, protectSharedLogin: true, launchDelayMs: 6000, launchLoadLimit: 0, localApiPort: 0, closeGapS: 0, autoRejoin: true, autoRestartOnCrash: true,
   breakerMax: 3, breakerWindowMin: 10, closeGraceS: 5, launchArgs: "", closeToTray: false,
-  memRestartMb: 0, memThrottle: { mb: 0, cpuCap: 10 }, trimEveryMin: 0, trimAboveMb: 0, autoSpread: false, fairCap: false,
+  memRestartMb: 0, memThrottle: { mb: 0, cpuCap: 10 }, trimEveryMin: 0, trimAboveMb: 0, soundFollowsFocus: false, fadeBackground: 0, hoverFocus: false, colorFrames: false, autoSpread: false, fairCap: false,
   adaptive: { enabled: false, background: { cpuCap: 25, eco: true, trimEveryMin: null, affinity: null } }, bandwidthKbps: 0,
   antiAfk: { enabled: false, intervalMin: 15 },
   discord: { crash: true, hang: true, memRestart: true, disconnect: true, restart: true, breaker: true, batchDone: true, launch: false, signIn: true, watch: true, throttle: false, update: true, pc: false, statusEveryMin: 0, ping: "", pingLevel: "urgent", pingOn: [] },
@@ -360,6 +360,7 @@ setInterval(() => {
 // Fake recovery code: "ABC-DEF-234" until a new one is made.
 let mockSignIn: ReturnType<typeof setTimeout> | undefined;
 let mockRecording: ReturnType<typeof setTimeout> | undefined;
+const mockWardrobe: { id: string; name: string; from: string; savedAt: number; items: number }[] = [{ id: "w1", name: "Purple drip", from: "skyrunner_k", savedAt: Date.now() - 86_400_000, items: 9 }];
 const mockClicker: { clicks: number; timer?: ReturnType<typeof setInterval> } = { clicks: 0 };
 const vault = { mode: "master" as VaultMode, locked: false, password: "password", recovery: "ABC-DEF-234" };
 const normalCode = (s: string) => s.replace(/[-\s]/g, "").toUpperCase();
@@ -1424,6 +1425,30 @@ async function handle(cmd: string, args: Args): Promise<unknown> {
       mockClicker.timer = undefined;
       emit("clicker://changed", { on: false, clicks: mockClicker.clicks });
       return null;
+    case "game_pass_owners":
+      return ((args?.passes as number[]) ?? []).map((id, i) => ({ id, owners: i % 2 ? [] : ((args?.accounts as number[]) ?? []).slice(0, 2) }));
+    case "wardrobe_list":
+      return mockWardrobe;
+    case "wardrobe_save": {
+      const w = { id: `w${Date.now()}`, name: String(args?.name), from: "skyrunner_k", savedAt: Date.now(), items: 7 };
+      mockWardrobe.unshift(w);
+      return w;
+    }
+    case "wardrobe_wear":
+      return ((args?.to as number[]) ?? []).map((accountId) => ({ accountId, missing: 1, error: null }));
+    case "wardrobe_delete":
+      mockWardrobe.splice(mockWardrobe.findIndex((w) => w.id === args?.id), 1);
+      return null;
+    case "instances_screenshot":
+      return instances.filter((i) => i.state !== "exited").length;
+    case "roblox_cache_size":
+      return [512 * 1_048_576, 2841];
+    case "roblox_cache_clean":
+      return [498 * 1_048_576, 2790];
+    case "instance_volume":
+      return [80, false];
+    case "instance_set_volume":
+      return true;
     case "clicker_state":
       return { on: !!mockClicker.timer, clicks: mockClicker.clicks };
     case "browsers_installed":
@@ -1917,7 +1942,7 @@ async function handle(cmd: string, args: Args): Promise<unknown> {
     case "shutdown_status":
       return shutdownAt;
     case "network_status":
-      return { public: publicNetwork };
+      return { public: publicNetwork, online: true };
     case "data_dir_move":
       await sleep(1200);
       if (batch && !batch.done) return fail("invalid", MOVE_BUSY);

@@ -76,6 +76,15 @@ fn tick(app: &AppHandle, armed: &[Macro], last: &mut HashMap<(String, i64), Inst
                 continue;
             }
             last.insert(key, Instant::now());
+            if t.notify {
+                let who = s.db.account(account).map(|a| a.username).unwrap_or_default();
+                let line = tr!("Colour alert \"{name}\" in {account}'s client.", name = m.name.as_str(), account = who.as_str());
+                crate::commands::notice(app, false, line.clone());
+                crate::push::queue(&s, &line, 1);
+            }
+            if m.steps.is_empty() {
+                continue;
+            }
             let one = Macro { id: run_id, accounts: vec![account], every_min: 0, trigger: None, ..m.clone() };
             log::info!("colour trigger of macro {} fired in account {account}'s client", m.id);
             if let Err(e) = super::macros::start_as(app.clone(), one, false) {
@@ -130,7 +139,7 @@ mod tests {
     use super::*;
 
     fn trig(tolerance: u8) -> ColorTrigger {
-        ColorTrigger { x: 0.5, y: 0.5, color: "#30c060".into(), tolerance, cooldown_s: 5 }
+        ColorTrigger { x: 0.5, y: 0.5, color: "#30c060".into(), tolerance, cooldown_s: 5, notify: false }
     }
 
     #[test]

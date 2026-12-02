@@ -106,14 +106,14 @@ export function fromShareCode(code: string): Macro | null {
     const b64 = c.slice(SHARE.length).replace(/-/g, "+").replace(/_/g, "/");
     const bin = atob(b64 + "=".repeat((4 - (b64.length % 4)) % 4));
     const v = JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, (ch) => ch.charCodeAt(0))));
-    if (typeof v?.n !== "string" || !Array.isArray(v.s) || v.s.length === 0 || v.s.length > MAX_STEPS) return null;
+    if (typeof v?.n !== "string" || !Array.isArray(v.s) || (v.s.length === 0 && v.g?.notify !== true) || v.s.length > MAX_STEPS) return null;
     if (!v.s.every((x: { kind?: unknown }) => typeof x?.kind === "string" && KINDS.has(x.kind))) return null;
     const times = Number.isInteger(v.t) && v.t >= 1 && v.t <= 999 ? v.t : 1;
     const everyMin = Number.isInteger(v.e) && v.e >= 0 && v.e <= 1440 ? v.e : 0;
     const g = v.g;
     const trigger =
       g && typeof g.color === "string" && /^#[0-9a-f]{6}$/i.test(g.color) && [g.x, g.y].every((n: unknown) => typeof n === "number" && n >= 0 && n <= 1)
-        ? { x: g.x, y: g.y, color: g.color, tolerance: Math.max(0, Math.min(100, Math.round(Number(g.tolerance) || 0))), cooldownS: Math.max(1, Math.min(3600, Math.round(Number(g.cooldownS) || 10))) }
+        ? { x: g.x, y: g.y, color: g.color, tolerance: Math.max(0, Math.min(100, Math.round(Number(g.tolerance) || 0))), cooldownS: Math.max(1, Math.min(3600, Math.round(Number(g.cooldownS) || 10))), notify: g.notify === true }
         : null;
     return { id: "", name: v.n.slice(0, 40), steps: v.s as MacroStep[], times, everyMin, accounts: [], trigger };
   } catch {

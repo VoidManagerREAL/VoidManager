@@ -537,5 +537,11 @@
   "Stuck clients close after 1 to 240 minutes, or never (0).": "멈춘 클라이언트는 1~240분 뒤에 닫히거나, 닫히지 않습니다(0).",
   "Macro {name}'s colour trigger needs a spot, a colour, and a wait of 1 to 3600 seconds.": "매크로 {name}의 색 트리거에는 위치, 색, 1~3600초의 대기 시간이 필요합니다.",
   "Roblox's answer couldn't be read.": "Roblox의 응답을 읽을 수 없습니다.",
-  "The RAM trimmer's limit is 100 to 8000 MB, or off (0).": "RAM 정리 기준은 100~8000MB 또는 끄기(0)입니다."
+  "The RAM trimmer's limit is 100 to 8000 MB, or off (0).": "RAM 정리 기준은 100~8000MB 또는 끄기(0)입니다.",
+  "Fade background clients 10 to 90 percent, or not at all (0).": "배경 클라이언트는 10~90퍼센트 흐리게 하거나 끄세요(0).",
+  "Colour alert \"{name}\" in {account}'s client.": "{account}의 클라이언트에서 색상 알림 \"{name}\".",
+  "Give the outfit a name.": "코디 이름을 입력하세요.",
+  "The wardrobe holds {n} outfits. Delete one first.": "옷장에는 코디 {n}개까지 들어갑니다. 먼저 하나를 지우세요.",
+  "Internet's back. Bringing the disconnected clients back.": "인터넷이 돌아왔습니다. 끊긴 클라이언트를 되돌립니다.",
+  "Internet's down. The Watcher waits for it to come back before relaunching anything.": "인터넷이 끊겼습니다. 감시자가 돌아올 때까지 다시 실행하지 않고 기다립니다."
 }

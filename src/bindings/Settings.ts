@@ -146,6 +146,22 @@ trimEveryMin: number,
  */
 trimAboveMb: number, 
 /**
+ * Only the client in front plays sound; the others are muted (`instances::focus`).
+ */
+soundFollowsFocus: boolean, 
+/**
+ * Clients not in front drawn this many percent see-through; 0: off, else 10..=90.
+ */
+fadeBackground: number, 
+/**
+ * While playing a client, resting the pointer on another client's window brings it forward.
+ */
+hoverFocus: boolean, 
+/**
+ * Each client's window border in its account's colour (Windows 11).
+ */
+colorFrames: boolean, 
+/**
  * Give each client its own share of the CPU cores (round-robin) unless its limits say.
  */
 autoSpread: boolean, 

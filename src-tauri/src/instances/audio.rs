@@ -32,6 +32,52 @@ pub fn set_mute(pid: u32, mute: bool) -> bool {
     false
 }
 
+/// Mutes or unmutes `pid` once, without waiting for a session to appear (sound follows focus).
+pub fn set_mute_now(pid: u32, mute: bool) -> bool {
+    set_once(pid, mute).is_ok_and(|n| n > 0)
+}
+
+/// Sets `pid`'s own volume (0.0..=1.0) on every device: the per-client mixer.
+pub fn set_volume(pid: u32, volume: f32) -> bool {
+    with_sessions(pid, |v| unsafe { v.SetMasterVolume(volume.clamp(0.0, 1.0), std::ptr::null()) }).is_ok_and(|n| n > 0)
+}
+
+/// `pid`'s volume (0.0..=1.0) and whether it is muted, from its first session; None without one.
+pub fn volume_of(pid: u32) -> Option<(f32, bool)> {
+    let mut out = None;
+    let _ = with_sessions(pid, |v| {
+        // SAFETY: plain reads of a live COM interface.
+        unsafe {
+            if out.is_none() {
+                out = Some((v.GetMasterVolume()?, v.GetMute()?.as_bool()));
+            }
+        }
+        Ok(())
+    });
+    out
+}
+
+/// Runs `f` on each of `pid`'s audio sessions on every active output device; how many there were.
+fn with_sessions(pid: u32, mut f: impl FnMut(&ISimpleAudioVolume) -> Result<()>) -> Result<u32> {
+    // SAFETY: as `set_once`.
+    unsafe {
+        let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
+        let devices = CoCreateInstance::<_, IMMDeviceEnumerator>(&MMDeviceEnumerator, None, CLSCTX_ALL)?.EnumAudioEndpoints(eRender, DEVICE_STATE_ACTIVE)?;
+        let mut n = 0;
+        for d in 0..devices.GetCount()? {
+            let sessions = devices.Item(d)?.Activate::<IAudioSessionManager2>(CLSCTX_ALL, None)?.GetSessionEnumerator()?;
+            for i in 0..sessions.GetCount()? {
+                let session = sessions.GetSession(i)?;
+                if session.cast::<IAudioSessionControl2>()?.GetProcessId().is_ok_and(|p| p == pid) {
+                    f(&session.cast::<ISimpleAudioVolume>()?)?;
+                    n += 1;
+                }
+            }
+        }
+        Ok(n)
+    }
+}
+
 /// How many of `pid`'s sessions were set.
 fn set_once(pid: u32, mute: bool) -> Result<u32> {
     // SAFETY: COM on this (blocking-pool) thread's own multithreaded apartment, as network.rs;
