@@ -7,9 +7,14 @@ import {
 import { config } from "./config.js";
 import { COMMANDS } from "./commands.js";
 import { FAQ } from "./faq.js";
-import { CHANNELS, ROLES } from "./layout.js";
 import { installerOf, latestRelease, notesOf, releaseByVersion, releasesPage, repoUrl } from "./github.js";
-import { ICON_URL, findChannel, runSetup, upsertPanel, welcomePayload } from "./setup.js";
+import { ICON_URL, runSetup, updateStats, welcomePayload } from "./setup.js";
+import { COLORS, channelOf, log, modLog, reply, roleOf, upsertPanel } from "./guild.js";
+import { bindChannel, data, load } from "./store.js";
+import { MOD_COMMANDS, onModCommand } from "./moderation.js";
+import { onChannelDelete, onTicketButton, onTicketCommand, onTicketModal, onTicketSelect } from "./tickets.js";
+import { onGiveawayButton, onGiveawayCommand, startGiveawayClock } from "./giveaways.js";
+import { onCreatorButton, onCreatorCommand, onCreatorModal } from "./creators.js";
 
 if (!config.token) {
   console.error("DISCORD_TOKEN is not set. Put the bot's token in the environment (see bot/README.md).");
@@ -19,15 +24,7 @@ if (!config.token) {
 const started = Date.now();
 let lastRelease = null;
 
-// ---- Small helpers ----
-const channelOf = (guild, key) => findChannel(guild, CHANNELS[key].name);
-const roleOf = (guild, key) => guild.roles.cache.find((r) => r.name === ROLES[key].name) ?? null;
-const reply = (i, content, extra = {}) => i.reply({ content, flags: MessageFlags.Ephemeral, ...extra });
-
-async function log(guild, text) {
-  const ch = channelOf(guild, "log");
-  if (ch) await ch.send({ content: text.slice(0, 1900), allowedMentions: { parse: [] } }).catch(() => {});
-}
+bindChannel((guild) => channelOf(guild, "data"));
 
 function releaseEmbed(rel) {
   const exe = installerOf(rel);
@@ -74,7 +71,53 @@ async function announceReleases(client) {
 
 // ---- Commands ----
 async function onCommand(i) {
+  if (MOD_COMMANDS.has(i.commandName)) return onModCommand(i);
   switch (i.commandName) {
+    case "ticket":
+      return onTicketCommand(i);
+    case "giveaway":
+      return onGiveawayCommand(i);
+    case "creator":
+      return onCreatorCommand(i);
+    case "announce": {
+      const m = new ModalBuilder().setCustomId(`announce:${i.options.getString("ping") ?? "none"}:${i.options.getChannel("channel")?.id ?? ""}`).setTitle("Announcement");
+      const f = (id, label, style, max, required) => new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId(id).setLabel(label).setStyle(style).setMaxLength(max).setRequired(required));
+      m.addComponents(f("title", "Title", TextInputStyle.Short, 200, true), f("body", "Message", TextInputStyle.Paragraph, 3500, true), f("image", "Image link (optional)", TextInputStyle.Short, 400, false));
+      return i.showModal(m);
+    }
+    case "userinfo": {
+      const u = i.options.getUser("user") ?? i.user;
+      const m = await i.guild.members.fetch(u.id).catch(() => null);
+      const warns = data(i.guild).warnings[u.id]?.length ?? 0;
+      const e = new EmbedBuilder()
+        .setColor(m?.displayColor || COLORS.violet)
+        .setAuthor({ name: u.tag, iconURL: u.displayAvatarURL() })
+        .setThumbnail(u.displayAvatarURL({ size: 256 }))
+        .addFields(
+          { name: "Account made", value: `<t:${Math.floor(u.createdTimestamp / 1000)}:R>`, inline: true },
+          { name: "Joined", value: m?.joinedTimestamp ? `<t:${Math.floor(m.joinedTimestamp / 1000)}:R>` : "Not in the server", inline: true },
+          { name: "Warnings", value: String(warns), inline: true },
+          { name: "Roles", value: m ? m.roles.cache.filter((r) => r.id !== i.guild.id).map((r) => `${r}`).join(" ").slice(0, 1024) || "None" : "—" },
+        )
+        .setFooter({ text: `ID ${u.id}` });
+      return i.reply({ embeds: [e], flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
+    }
+    case "serverinfo": {
+      const g = i.guild;
+      const e = new EmbedBuilder()
+        .setColor(COLORS.violet)
+        .setTitle(g.name)
+        .setThumbnail(g.iconURL({ size: 256 }))
+        .addFields(
+          { name: "Members", value: g.memberCount.toLocaleString("en"), inline: true },
+          { name: "Channels", value: String(g.channels.cache.size), inline: true },
+          { name: "Roles", value: String(g.roles.cache.size), inline: true },
+          { name: "Boosts", value: `${g.premiumSubscriptionCount ?? 0} (level ${g.premiumTier})`, inline: true },
+          { name: "Made", value: `<t:${Math.floor(g.createdTimestamp / 1000)}:D>`, inline: true },
+          { name: "Owner", value: `<@${g.ownerId}>`, inline: true },
+        );
+      return i.reply({ embeds: [e], allowedMentions: { parse: [] } });
+    }
     case "download": {
       const rel = await latestRelease().catch(() => null);
       if (!rel) return reply(i, `There's no release yet. Watch ${repoUrl()} for the first one.`);
@@ -149,9 +192,9 @@ async function onReport(i, kind) {
   return reply(i, `Thanks! Posted in ${where}.`);
 }
 
-// ---- Buttons ----
+// ---- Buttons, menus and forms ----
 async function onButton(i) {
-  const [kind, arg] = i.customId.split(":");
+  const [kind, arg, id] = i.customId.split(":");
   if (kind === "role") {
     const role = roleOf(i.guild, arg);
     if (!role) return reply(i, "That role isn't set up yet: an admin needs to run /setup.");
@@ -159,36 +202,36 @@ async function onButton(i) {
     await (has ? i.member.roles.remove(role, "Role button") : i.member.roles.add(role, "Role button"));
     return reply(i, has ? `Removed **${role.name}**.` : `Added **${role.name}**.`);
   }
-  if (kind === "ticket" && arg === "open") {
-    const support = channelOf(i.guild, "support");
-    const open = support.threads.cache.find((t) => !t.archived && t.name === `ticket-${i.user.username}`);
-    if (open) return reply(i, `You already have a ticket open: ${open}`);
-    const t = await support.threads.create({ name: `ticket-${i.user.username}`, type: ChannelType.PrivateThread, invitable: false, reason: `Ticket for ${i.user.tag}` });
-    await t.members.add(i.user.id);
-    const mod = roleOf(i.guild, "mod");
-    await t.send({
-      content: `${i.user}${mod ? ` ${mod}` : ""}`,
-      allowedMentions: { users: [i.user.id], roles: mod ? [mod.id] : [] },
-      embeds: [new EmbedBuilder().setColor(config.violet).setTitle("Ticket open").setDescription("Tell us what you tried, what happened, and your VoidManager version (Settings › About). Screenshots help.\n\nNever post cookies or passwords: nobody here needs them.")],
-      components: [new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("ticket:close").setStyle(ButtonStyle.Secondary).setLabel("Close ticket"))],
-    });
-    await log(i.guild, `Ticket opened by ${i.user.tag}: ${t}`);
-    return reply(i, `Your ticket is open: ${t}`);
-  }
-  if (kind === "ticket" && arg === "close") {
-    const t = i.channel;
-    if (!t?.isThread()) return;
-    await i.reply({ content: `Closed by ${i.user}.`, allowedMentions: { parse: [] } });
-    await t.setLocked(true).catch(() => {});
-    await t.setArchived(true).catch(() => {});
-    await log(i.guild, `Ticket closed by ${i.user.tag}: ${t.name}`);
+  if (kind === "ticket") return onTicketButton(i, arg);
+  if (kind === "gw") return onGiveawayButton(i);
+  if (kind === "cc") return onCreatorButton(i, arg, id);
+}
+
+async function onModal(i) {
+  const parts = i.customId.split(":");
+  if (parts[0] === "report") return onReport(i, parts[1]);
+  if (parts[0] === "ticket") return onTicketModal(i, parts[2]);
+  if (parts[0] === "cc") return onCreatorModal(i, parts);
+  if (parts[0] === "announce") {
+    const [, ping, channelId] = parts;
+    const ch = (channelId && i.guild.channels.cache.get(channelId)) || channelOf(i.guild, "announcements");
+    if (!ch) return reply(i, "There's no announcements channel yet: run /setup.");
+    const e = new EmbedBuilder().setColor(COLORS.violet).setTitle(i.fields.getTextInputValue("title")).setDescription(i.fields.getTextInputValue("body")).setTimestamp();
+    const img = i.fields.getTextInputValue("image").trim();
+    if (/^https:\/\/\S+$/i.test(img)) e.setImage(img);
+    const role = ping === "updates" || ping === "giveaways" ? roleOf(i.guild, ping) : null;
+    const content = ping === "everyone" ? "@everyone" : role ? `${role}` : undefined;
+    await ch.send({ content, embeds: [e], allowedMentions: ping === "everyone" ? { parse: ["everyone"] } : { roles: role ? [role.id] : [] } });
+    await log(i.guild, `${i.user.tag} posted an announcement in #${ch.name}.`);
+    return reply(i, `Posted in ${ch}.`);
   }
 }
 
 // ---- Client ----
-function makeClient(withMembers) {
-  const intents = [GatewayIntentBits.Guilds];
-  if (withMembers) intents.push(GatewayIntentBits.GuildMembers);
+function makeClient({ members, content }) {
+  const intents = [GatewayIntentBits.Guilds, GatewayIntentBits.GuildModeration];
+  if (members) intents.push(GatewayIntentBits.GuildMembers);
+  if (content) intents.push(GatewayIntentBits.GuildMessages, GatewayIntentBits.MessageContent);
   const client = new Client({ intents });
 
   client.once(Events.ClientReady, async (c) => {
@@ -197,17 +240,31 @@ function makeClient(withMembers) {
     // VoidManager's logo as the bot's picture, once.
     if (!c.user.avatar) await c.user.setAvatar(ICON_URL).catch((e) => console.warn("avatar:", e.message));
     // Per server: commands show up at once (global ones can take an hour).
-    for (const g of c.guilds.cache.values()) await g.commands.set(COMMANDS).catch((e) => console.warn(`commands in ${g.name}:`, e.message));
+    for (const g of c.guilds.cache.values()) {
+      await g.commands.set(COMMANDS).catch((e) => console.warn(`commands in ${g.name}:`, e.message));
+      await g.channels.fetch().catch(() => {});
+      await g.roles.fetch().catch(() => {});
+      await load(g).catch((e) => console.warn(`data in ${g.name}:`, e.message));
+    }
+    startGiveawayClock(c);
+    setInterval(() => {
+      for (const g of c.guilds.cache.values()) updateStats(g);
+    }, 10 * 60_000);
     await announceReleases(c);
     setInterval(() => announceReleases(c), config.releaseEveryMin * 60_000);
   });
-  client.on(Events.GuildCreate, (g) => g.commands.set(COMMANDS).catch(() => {}));
+  client.on(Events.GuildCreate, async (g) => {
+    await g.commands.set(COMMANDS).catch(() => {});
+    await load(g).catch(() => {});
+  });
+  client.on(Events.ChannelDelete, onChannelDelete);
 
   client.on(Events.InteractionCreate, async (i) => {
     try {
       if (i.isChatInputCommand()) await onCommand(i);
       else if (i.isButton()) await onButton(i);
-      else if (i.isModalSubmit() && i.customId.startsWith("report:")) await onReport(i, i.customId.slice(7));
+      else if (i.isStringSelectMenu() && i.customId === "ticket:type") await onTicketSelect(i);
+      else if (i.isModalSubmit()) await onModal(i);
     } catch (e) {
       console.error(e);
       const msg = { content: "Something went wrong. Try again in a moment.", flags: MessageFlags.Ephemeral };
@@ -216,26 +273,59 @@ function makeClient(withMembers) {
   });
 
   client.on(Events.GuildMemberAdd, async (m) => {
+    const member = roleOf(m.guild, "member");
+    if (member) await m.roles.add(member, "Joined").catch(() => {});
     const ch = channelOf(m.guild, "general");
     const welcome = channelOf(m.guild, "welcome");
-    if (ch) await ch.send({ content: `Welcome ${m}! Grab VoidManager in ${welcome ?? "#welcome"} and ask anything in here.`, allowedMentions: { users: [m.id] } }).catch(() => {});
+    const rules = channelOf(m.guild, "rules");
+    if (ch) {
+      const e = new EmbedBuilder()
+        .setColor(COLORS.violet)
+        .setAuthor({ name: `Welcome, ${m.user.username}!`, iconURL: m.user.displayAvatarURL() })
+        .setDescription(`Read ${rules ?? "#rules"}, grab VoidManager in ${welcome ?? "#welcome"}, and ask anything in here.`)
+        .setFooter({ text: `Member #${m.guild.memberCount.toLocaleString("en")}` });
+      await ch.send({ content: `${m}`, embeds: [e], allowedMentions: { users: [m.id] } }).catch(() => {});
+    }
+    const age = Date.now() - m.user.createdTimestamp;
+    await log(m.guild, `📥 ${m.user.tag} joined (account made <t:${Math.floor(m.user.createdTimestamp / 1000)}:R>)${age < 7 * 86_400_000 ? " ⚠️ new account" : ""}.`);
+    updateStats(m.guild);
   });
+  client.on(Events.GuildMemberRemove, async (m) => {
+    await log(m.guild, `📤 ${m.user?.tag ?? m.id} left.`);
+    updateStats(m.guild);
+  });
+  client.on(Events.MessageDelete, async (msg) => {
+    if (!msg.guild || msg.author?.bot || !msg.content) return;
+    await modLog(msg.guild, { title: "Message deleted", color: 0x6b7280, fields: [{ name: "Author", value: `${msg.author}` }, { name: "Channel", value: `${msg.channel}` }], description: msg.content });
+  });
+  client.on(Events.MessageUpdate, async (before, after) => {
+    if (!after.guild || after.author?.bot || !before.content || before.content === after.content) return;
+    await modLog(after.guild, { title: "Message edited", color: 0x6b7280, fields: [{ name: "Author", value: `${after.author}` }, { name: "Channel", value: `${after.channel}` }, { name: "Before", value: before.content, inline: false }, { name: "After", value: after.content ?? "—", inline: false }] });
+  });
+  client.on(Events.GuildBanAdd, (ban) => log(ban.guild, `🔨 ${ban.user.tag} was banned.`));
   return client;
 }
 
+/** Signs in with every intent the Developer Portal allows: message logs need Message Content, and
+ * greetings and the member count need Server Members. Missing ones only switch those parts off. */
 async function start() {
-  let client = makeClient(true);
-  try {
-    await client.login(config.token);
-  } catch (e) {
-    // The Server Members intent isn't switched on in the Developer Portal: run without welcomes.
-    if (!/disallowed intents/i.test(String(e?.message))) throw e;
-    console.warn("Server Members intent is off: new members won't be greeted. Turn it on in the Developer Portal › Bot.");
-    client.destroy();
-    client = makeClient(false);
-    await client.login(config.token);
+  const tries = [
+    { members: true, content: true },
+    { members: true, content: false },
+    { members: false, content: false },
+  ];
+  for (const [n, t] of tries.entries()) {
+    const client = makeClient(t);
+    try {
+      await client.login(config.token);
+      if (!t.content) console.warn("Message Content intent is off: deleted and edited messages aren't logged.");
+      if (!t.members) console.warn("Server Members intent is off: no greetings, auto role or member count.");
+      return client;
+    } catch (e) {
+      client.destroy();
+      if (!/disallowed intents/i.test(String(e?.message)) || n === tries.length - 1) throw e;
+    }
   }
-  return client;
 }
 
 const client = await start();

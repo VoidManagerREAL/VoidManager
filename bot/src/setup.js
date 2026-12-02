@@ -3,6 +3,14 @@ import { ActionRowBuilder, ButtonBuilder, ButtonStyle, ChannelType, EmbedBuilder
 import { config } from "./config.js";
 import { CATEGORIES, ROLES, channelType, overwritesFor } from "./layout.js";
 import { latestRelease, installerOf, releasesPage, repoUrl } from "./github.js";
+import { findChannel, upsertPanel } from "./guild.js";
+import { ticketPanel } from "./tickets.js";
+import { creatorPanel } from "./creators.js";
+import { ensureAutomod } from "./automod.js";
+import { MOD_PERMS } from "./moderation.js";
+import { data, load, save } from "./store.js";
+
+export { findChannel, upsertPanel };
 
 /** The role named `def.name`, created if missing. */
 async function ensureRole(guild, def) {
@@ -11,8 +19,6 @@ async function ensureRole(guild, def) {
   return guild.roles.create({ name: def.name, color: def.color || undefined, hoist: def.hoist, permissions: def.permissions, mentionable: false, reason: "VoidManager /setup" });
 }
 
-/** The channel named `name` (of `type`), or null. */
-export const findChannel = (guild, name, type) => guild.channels.cache.find((c) => c.name === name && (type === undefined || c.type === type)) ?? null;
 
 async function ensureCategory(guild, name, overwrites) {
   const found = findChannel(guild, name, ChannelType.GuildCategory);
@@ -49,13 +55,6 @@ async function ensureChannel(guild, ch, parent, overwrites) {
   }
 }
 
-/** Posts `payload` in `channel`, or edits the bot's earlier post that carries the same `marker`. */
-export async function upsertPanel(channel, marker, payload) {
-  const recent = await channel.messages.fetch({ limit: 30 }).catch(() => null);
-  const mine = recent?.find((m) => m.author.id === channel.client.user.id && m.embeds.some((e) => e.footer?.text?.endsWith(marker)));
-  if (mine) return mine.edit(payload);
-  return channel.send(payload);
-}
 
 const footer = (marker) => ({ text: `VoidManager · ${marker}` });
 
@@ -99,8 +98,11 @@ function rulesPayload() {
         "**4. Keep it on topic** in each channel; help goes in support, bugs in bug-reports.",
         "**5. No spam or self-promotion**, and no DMing members ads.",
         "**6. Only download VoidManager from the link in welcome.** Re-uploads can carry malware.",
+        "**7. No NSFW, gore or shock content**, and keep names and profile pictures clean.",
+        "**8. Listen to staff.** Disagree with a decision? Open a ticket instead of arguing in chat.",
+        "**9. Follow Discord's [Terms](https://discord.com/terms) and [Guidelines](https://discord.com/guidelines).**",
         "",
-        "Moderators can remove anything that breaks these, and timeout or ban.",
+        "Breaking these gets a warning; 3 warnings mean a 1-hour timeout and 5 a kick. Serious cases are banned straight away.",
       ].join("\n"),
     )
     .setFooter(footer("rules"));
@@ -111,25 +113,23 @@ function rolesPayload() {
   const e = new EmbedBuilder()
     .setColor(config.blue)
     .setTitle("Pick your pings")
-    .setDescription("**Update Pings**: a mention when a new VoidManager version is out.\n**Beta Tester**: try test builds early and report what breaks.\n\nPress again to remove a role.")
+    .setDescription("**Update Pings**: a mention when a new VoidManager version is out.\n**Giveaway Pings**: a mention when a giveaway starts.\n**Beta Tester**: try test builds early and report what breaks.\n\nPress again to remove a role.")
     .setFooter(footer("roles"));
   const row = new ActionRowBuilder().addComponents(
     new ButtonBuilder().setCustomId("role:updates").setStyle(ButtonStyle.Primary).setLabel("Update Pings"),
+    new ButtonBuilder().setCustomId("role:giveaways").setStyle(ButtonStyle.Primary).setLabel("Giveaway Pings"),
     new ButtonBuilder().setCustomId("role:beta").setStyle(ButtonStyle.Secondary).setLabel("Beta Tester"),
   );
   return { embeds: [e], components: [row] };
 }
 
-function supportPayload() {
+function giveawaysPayload() {
   const e = new EmbedBuilder()
-    .setColor(config.violet)
-    .setTitle("Need help?")
-    .setDescription(
-      "Try `/faq` first: most questions are answered there.\n\nStill stuck? **Open a ticket**: a private thread only you and the team can see. Say what you tried, what happened, and your VoidManager version (Settings › About).\n\nFound a bug? Use `/bug` instead.",
-    )
-    .setFooter(footer("support"));
-  const row = new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("ticket:open").setStyle(ButtonStyle.Primary).setLabel("Open a ticket"));
-  return { embeds: [e], components: [row] };
+    .setColor(0xec4899)
+    .setTitle("🎉 Giveaways")
+    .setDescription("Giveaways are posted here. Press **Enter** on one to join it, and press again to leave.\n\nWant a ping when one starts? Pick **Giveaway Pings** in roles. Winners claim their prize with a ticket in support.")
+    .setFooter(footer("giveaways"));
+  return { embeds: [e] };
 }
 
 /** VoidManager's logo, shipped with the bot. */
@@ -155,7 +155,7 @@ export async function runSetup(guild) {
   const before = guild.channels.cache.size;
   const roles = {};
   for (const [key, def] of Object.entries(ROLES)) roles[key] = await ensureRole(guild, def);
-  const ids = { everyone: guild.roles.everyone.id, mod: roles.mod.id, me: me.id };
+  const ids = { everyone: guild.roles.everyone.id, mod: roles.mod.id, me: me.id, cc: roles.cc.id };
 
   const made = {};
   for (const cat of CATEGORIES) {
@@ -170,7 +170,16 @@ export async function runSetup(guild) {
   await upsertPanel(made.welcome, "welcome", await welcomePayload());
   await upsertPanel(made.rules, "rules", rulesPayload());
   await upsertPanel(made.roles, "roles", rolesPayload());
-  await upsertPanel(made.support, "support", supportPayload());
+  // The bot's memory lives in #bot-data: read it now the channel exists.
+  await load(guild);
+  await upsertPanel(made.support, "support", ticketPanel());
+  await upsertPanel(made.giveaways, "giveaways", giveawaysPayload());
+  await upsertPanel(made.ccinfo, "creators", creatorPanel(guild));
+  const automod = await ensureAutomod(guild, { logChannel: made.modlog.id, exempt: [roles.mod.id] });
+  await ensureStats(guild);
+  // Everyone already here gets the Member role new members get on joining (needs Server Members).
+  const everyone = await guild.members.fetch().catch(() => null);
+  for (const m of [...(everyone?.values() ?? [])].filter((m) => !m.user.bot && !m.roles.cache.has(roles.member.id)).slice(0, 500)) await m.roles.add(roles.member, "VoidManager /setup").catch(() => {});
 
   // Join messages go to general; Discord's starter categories go once empty.
   await guild.edit({ systemChannel: made.general.id }).catch(() => {});
@@ -182,5 +191,43 @@ export async function runSetup(guild) {
   const invite = await permanentInvite(made.welcome);
 
   const added = guild.channels.cache.size - before;
-  return `Server ready: ${Object.keys(made).length} channels checked (${added} new), roles ${Object.values(roles).map((r) => r.name).join(", ")}.${invite ? ` Invite: ${invite}` : ""}`;
+  const missing = MOD_PERMS.filter((p) => !me.permissions.has(p)).length;
+  return [
+    `Server ready: ${Object.keys(made).length} channels checked (${added} new), roles ${Object.values(roles).map((r) => r.name).join(", ")}.`,
+    `AutoMod: ${automod.ok} rules on.${automod.note ? ` ${automod.note}` : ""}`,
+    missing ? "Some moderation won't work: give my role Timeout, Kick, Ban, Manage Messages and Manage Channels (or Administrator), and drag it above the roles it should moderate." : "",
+    invite ? `Invite: ${invite}` : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
+
+/** A locked voice channel at the top showing the member count (renamed every 10 minutes at most). */
+async function ensureStats(guild) {
+  const d = data(guild);
+  let ch = d.statsChannel ? guild.channels.cache.get(d.statsChannel) : null;
+  if (!ch) {
+    ch = await guild.channels
+      .create({
+        name: statsName(guild),
+        type: ChannelType.GuildVoice,
+        position: 0,
+        permissionOverwrites: [{ id: guild.roles.everyone.id, allow: [P.ViewChannel], deny: [P.Connect] }],
+        reason: "VoidManager /setup: member count",
+      })
+      .catch(() => null);
+    if (!ch) return;
+    d.statsChannel = ch.id;
+    save(guild);
+  }
+  await ch.setPosition(0).catch(() => {});
+}
+
+export const statsName = (guild) => `👥 Members: ${guild.memberCount.toLocaleString("en")}`;
+
+/** Keeps the member count channel's name current. */
+export async function updateStats(guild) {
+  const id = data(guild).statsChannel;
+  const ch = id ? guild.channels.cache.get(id) : null;
+  if (ch && ch.name !== statsName(guild)) await ch.setName(statsName(guild), "Member count").catch(() => {});
 }
