@@ -560,5 +560,6 @@
   "Broadcast": "Slanje svima",
   "Stuck clients close after 1 to 240 minutes, or never (0).": "Zaglavljeni klijenti se zatvaraju nakon 1 do 240 minuta, ili nikad (0).",
   "Macro {name}'s colour trigger needs a spot, a colour, and a wait of 1 to 3600 seconds.": "Okidač boje makroa {name} treba mjesto, boju i čekanje od 1 do 3600 sekundi.",
-  "Roblox's answer couldn't be read.": "Robloxov odgovor se nije mogao pročitati."
+  "Roblox's answer couldn't be read.": "Robloxov odgovor se nije mogao pročitati.",
+  "The RAM trimmer's limit is 100 to 8000 MB, or off (0).": "Granica čistača RAM-a je 100 do 8000 MB, ili isključeno (0)."
 }

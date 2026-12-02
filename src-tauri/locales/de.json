@@ -548,5 +548,6 @@
   "Broadcast": "Senden an alle",
   "Stuck clients close after 1 to 240 minutes, or never (0).": "Hängende Clients schließen nach 1 bis 240 Minuten, oder nie (0).",
   "Macro {name}'s colour trigger needs a spot, a colour, and a wait of 1 to 3600 seconds.": "Der Farbauslöser von Makro {name} braucht eine Stelle, eine Farbe und eine Wartezeit von 1 bis 3600 Sekunden.",
-  "Roblox's answer couldn't be read.": "Die Antwort von Roblox ließ sich nicht lesen."
+  "Roblox's answer couldn't be read.": "Die Antwort von Roblox ließ sich nicht lesen.",
+  "The RAM trimmer's limit is 100 to 8000 MB, or off (0).": "Die Grenze des RAM-Trimmers ist 100 bis 8000 MB, oder aus (0)."
 }

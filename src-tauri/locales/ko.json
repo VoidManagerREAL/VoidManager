@@ -536,5 +536,6 @@
   "Broadcast": "일괄 전송",
   "Stuck clients close after 1 to 240 minutes, or never (0).": "멈춘 클라이언트는 1~240분 뒤에 닫히거나, 닫히지 않습니다(0).",
   "Macro {name}'s colour trigger needs a spot, a colour, and a wait of 1 to 3600 seconds.": "매크로 {name}의 색 트리거에는 위치, 색, 1~3600초의 대기 시간이 필요합니다.",
-  "Roblox's answer couldn't be read.": "Roblox의 응답을 읽을 수 없습니다."
+  "Roblox's answer couldn't be read.": "Roblox의 응답을 읽을 수 없습니다.",
+  "The RAM trimmer's limit is 100 to 8000 MB, or off (0).": "RAM 정리 기준은 100~8000MB 또는 끄기(0)입니다."
 }

@@ -435,3 +435,167 @@
     border-radius: var(--r-sm);
   }
 }
+
+/* ---- The dock: VoidManager's places on a floating glass bar at the bottom of the window. ---- */
+@layer components {
+  .shell {
+    /* Room under the pages for the dock, so nothing scrolls behind it. */
+    padding-bottom: calc(var(--dock-h) + 22px);
+  }
+  :root {
+    --dock-h: 58px;
+  }
+  .dock {
+    position: fixed;
+    inset-inline: 0;
+    bottom: 14px;
+    z-index: 40;
+    width: fit-content;
+    max-width: calc(100vw - 24px);
+    margin-inline: auto;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: var(--dock-h);
+    padding: 7px 9px;
+    border-radius: 22px;
+    background: color-mix(in srgb, var(--surface-1) 72%, transparent);
+    backdrop-filter: blur(18px) saturate(1.4);
+    box-shadow:
+      inset 0 0 0 1px color-mix(in srgb, var(--accent) 22%, var(--line)),
+      inset 0 1px 0 rgb(255 255 255 / 0.07),
+      0 18px 50px -18px rgb(0 0 0 / 0.75),
+      0 0 60px -20px color-mix(in srgb, var(--accent) 55%, transparent);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .dock-list {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .dock-slot {
+    display: flex;
+  }
+  .dock-sep {
+    flex: none;
+    width: 1px;
+    height: 26px;
+    margin-inline: 3px;
+    background: linear-gradient(transparent, var(--line), transparent);
+  }
+  .dock-item {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 44px;
+    min-width: 44px;
+    padding: 0 12px;
+    border-radius: 15px;
+    color: var(--fg-2);
+    font-weight: 600;
+    font-size: 13px;
+    white-space: nowrap;
+    transition:
+      color var(--dur-fast) var(--ease-out),
+      background-color var(--dur-fast) var(--ease-out),
+      translate var(--dur-base) var(--ease-out),
+      scale var(--dur-base) var(--ease-out);
+  }
+  .dock-item:hover {
+    color: var(--fg);
+    background: color-mix(in srgb, var(--fg) 7%, transparent);
+    translate: 0 -3px;
+    scale: 1.06;
+  }
+  .dock-item:active {
+    scale: 0.96;
+    translate: 0 0;
+  }
+  .dock-item[aria-current="page"] {
+    color: #fff;
+  }
+  .dock-item[aria-current="page"]:hover {
+    translate: 0 0;
+    scale: 1;
+  }
+  /* The place on screen: a lit orb that glides along the dock to whichever place is picked. */
+  .dock-orb {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: 15px;
+    background: var(--brand-grad);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.25),
+      0 8px 22px -8px color-mix(in srgb, var(--accent) 90%, transparent);
+  }
+  .dock-label {
+    overflow: hidden;
+  }
+  .dock-badge,
+  .dock-count {
+    position: absolute;
+    top: 3px;
+    inset-inline-end: 3px;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    border-radius: 999px;
+    font: 700 10px/16px var(--font-ui);
+    text-align: center;
+  }
+  .dock-badge {
+    background: var(--err);
+    color: #fff;
+  }
+  .dock-count {
+    background: var(--surface-3);
+    color: var(--fg-2);
+  }
+  .dock-item[aria-current="page"] .dock-count {
+    display: none;
+  }
+  .dock-more {
+    min-width: 220px;
+    margin-bottom: 10px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .dock-item:hover {
+      translate: none;
+      scale: none;
+    }
+  }
+
+  /* ---- Panels: frosted glass with a thin violet edge that brightens toward the top. ---- */
+  .panel {
+    background: color-mix(in srgb, var(--surface-1) 78%, transparent);
+    backdrop-filter: blur(10px);
+    box-shadow:
+      inset 0 0 0 1px color-mix(in srgb, var(--accent) 10%, var(--line)),
+      inset 0 1px 0 color-mix(in srgb, var(--accent-2) 18%, transparent),
+      0 14px 40px -26px rgb(0 0 0 / 0.8);
+  }
+  /* Page titles: the brand face, a touch wider, with the gradient under the first letters. */
+  .page-title {
+    font-family: var(--font-brand);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    position: relative;
+    width: fit-content;
+  }
+  .page-title::after {
+    content: "";
+    display: block;
+    width: 34px;
+    height: 3px;
+    margin-top: 8px;
+    border-radius: 3px;
+    background: var(--brand-grad);
+  }
+}

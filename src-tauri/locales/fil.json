@@ -548,5 +548,6 @@
   "Broadcast": "Broadcast",
   "Stuck clients close after 1 to 240 minutes, or never (0).": "Isinasara ang mga naipit na client pagkatapos ng 1 hanggang 240 minuto, o hindi kailanman (0).",
   "Macro {name}'s colour trigger needs a spot, a colour, and a wait of 1 to 3600 seconds.": "Kailangan ng color trigger ng macro na {name} ng puwesto, kulay, at hintay na 1 hanggang 3600 segundo.",
-  "Roblox's answer couldn't be read.": "Hindi mabasa ang sagot ng Roblox."
+  "Roblox's answer couldn't be read.": "Hindi mabasa ang sagot ng Roblox.",
+  "The RAM trimmer's limit is 100 to 8000 MB, or off (0).": "Ang limit ng RAM trimmer ay 100 hanggang 8000 MB, o naka-off (0)."
 }

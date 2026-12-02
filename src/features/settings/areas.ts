@@ -46,7 +46,7 @@ export const AREAS: readonly AreaDef[] = [
     icon: "palette",
     groups: [
       { label: "settings.group.level", ids: ["level"] },
-      { label: "settings.group.look", ids: ["theme", "themes", "look", "lookShare", "accent", "corners", "background", "density", "tabLayout", "language", "textSize", "sounds", "motion", "waves", "waveHeight"] },
+      { label: "settings.group.look", ids: ["theme", "themes", "look", "lookShare", "accent", "corners", "background", "density", "tabLayout", "language", "textSize", "sounds", "motion", "waves", "waveStyle", "waveHeight", "waveSpeed"] },
       { label: "settings.group.window", ids: ["closeToTray", "skipSplash"] },
     ],
   },

@@ -1,0 +1,76 @@
+@layer views {
+  .watch {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 16px 18px;
+  }
+  .watch-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .watch-title {
+    font: 600 16px/1.2 var(--font-brand);
+  }
+  .watch-shield {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    flex: none;
+    border-radius: 11px;
+    background: var(--surface-3);
+    color: var(--fg-3);
+  }
+  .watch[data-on] .watch-shield {
+    background: color-mix(in srgb, var(--ok) 18%, transparent);
+    color: var(--ok);
+  }
+  /* A slow pulse while it guards. */
+  .watch[data-on] .watch-shield::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--ok) 45%, transparent);
+    animation: watch-pulse 2.8s var(--ease-out) infinite;
+  }
+  @keyframes watch-pulse {
+    to {
+      box-shadow: 0 0 0 10px transparent;
+    }
+  }
+  .watch-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .watch-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 30px;
+    padding: 2px 8px;
+    border-radius: 8px;
+    font-size: 13px;
+  }
+  .watch-row:nth-child(odd) {
+    background: color-mix(in srgb, var(--surface-2) 60%, transparent);
+  }
+  .watch-dot {
+    width: 7px;
+    height: 7px;
+    flex: none;
+    border-radius: 50%;
+    background: var(--accent-2);
+  }
+  .watch-row[data-kind="crash"] .watch-dot,
+  .watch-row[data-kind="hang"] .watch-dot {
+    background: var(--err);
+  }
+}

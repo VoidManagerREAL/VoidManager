@@ -10,11 +10,12 @@ export function useAnchor() {
   return { name, style: { anchorName: name } as CSSProperties };
 }
 
-type Placement = "below-start" | "below-end" | "above-start";
+type Placement = "below-start" | "below-end" | "above-start" | "above-center";
 const AREA: Record<Placement, string> = {
   "below-start": "block-end span-inline-end",
   "below-end": "block-end span-inline-start",
   "above-start": "block-start span-inline-end",
+  "above-center": "block-start center",
 };
 
 /** A popover (menu, picker, small form) anchored to its trigger; it opens from the trigger's side.

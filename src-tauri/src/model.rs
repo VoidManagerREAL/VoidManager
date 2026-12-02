@@ -370,6 +370,9 @@ pub struct Settings {
     pub mem_throttle: MemThrottle,
     /// Trim each client's working set this often (minutes, 0: off) unless its own limits say.
     pub trim_every_min: u32,
+    /// The RAM trimmer: a client whose memory goes over this many MB is trimmed (at most every 30 s,
+    /// never the one in front); 0: off, else 100..=8000.
+    pub trim_above_mb: u32,
     /// Give each client its own share of the CPU cores (round-robin) unless its limits say.
     pub auto_spread: bool,
     /// Divide the CPU among the clients: each gets a cap that shrinks as more run
@@ -956,8 +959,8 @@ impl Default for Settings {
             launch_load_limit: 0,
             local_api_port: 0,
             close_gap_s: 0,
-            auto_rejoin: false,
-            auto_restart_on_crash: false,
+            auto_rejoin: true,
+            auto_restart_on_crash: true,
             breaker_max: 3,
             breaker_window_min: 10,
             close_grace_s: 5,
@@ -966,10 +969,11 @@ impl Default for Settings {
             skip_splash: false,
             protect_main: true,
             mute_on_launch: false,
-            window_layout: WindowLayout::Off,
+            window_layout: WindowLayout::Fit,
             mem_restart_mb: 0,
             mem_throttle: MemThrottle::default(),
             trim_every_min: 0,
+            trim_above_mb: 0,
             auto_spread: false,
             fair_cap: false,
             adaptive: Adaptive::default(),
@@ -1097,6 +1101,8 @@ pub struct SettingsPatch {
     pub mem_throttle: Option<MemThrottle>,
     #[ts(optional)]
     pub trim_every_min: Option<u32>,
+    #[ts(optional)]
+    pub trim_above_mb: Option<u32>,
     #[ts(optional)]
     pub auto_spread: Option<bool>,
     #[ts(optional)]

@@ -28,7 +28,7 @@ import { markSeenThisRun, onReplay, opensOnItsOwn, QA, seenThisRun } from "../fe
 import { Tour } from "../features/onboarding/Tour";
 import { overlayOpen } from "../ui/a11y";
 import { Island } from "../ui/island/Island";
-import { NavRail } from "../ui/nav/NavRail";
+import { Dock } from "../ui/nav/Dock";
 import type { IslandLeaf, IslandModel } from "../ui/island/model";
 import { markViewEntering } from "../ui/motion";
 import { Divider, usePanelWidth } from "../ui/Resizer";
@@ -425,7 +425,7 @@ export function Shell({ vault, settings, islandSlot }: { vault: VaultStatus; set
         phase !== "play" &&
         createPortal(<Island model={{ ...LIVE_ONLY, label: t("app.live") }} live={<LiveActivities accounts={accounts.data} settings={settings} onPick={launchAs} />} />, islandSlot)}
       {/* After the splash: its entrance is the first thing that moves. */}
-      {phase !== "play" ? <NavRail model={model} /> : <div className="navrail" aria-hidden="true" />}
+      {phase !== "play" && <Dock model={model} />}
       {/* Where a launch button's pill flies from into the island; outlives the view that launched. */}
       <LaunchFlight />
       {side && (

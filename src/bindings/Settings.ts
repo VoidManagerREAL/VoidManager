@@ -142,6 +142,10 @@ memThrottle: MemThrottle,
  */
 trimEveryMin: number, 
 /**
+ * The RAM trimmer: a client over this many MB is trimmed (0: off, else 100..=8000).
+ */
+trimAboveMb: number, 
+/**
  * Give each client its own share of the CPU cores (round-robin) unless its limits say.
  */
 autoSpread: boolean, 

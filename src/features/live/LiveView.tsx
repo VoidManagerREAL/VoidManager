@@ -1,6 +1,9 @@
 import "./live.css";
 import { useRef, useState, type KeyboardEvent } from "react";
 import { keyName } from "../macros/steps";
+import { MultiboxCard } from "./MultiboxCard";
+import { meaningOf } from "../watcher/WatcherPanel";
+import { WatcherPanel } from "../watcher/WatcherPanel";
 import { api, type AccountSummary, type Instance } from "../../api";
 import { useAccounts, useInstances, useSettings } from "../../data";
 import { t } from "../../i18n";
@@ -52,13 +55,12 @@ export function LiveView() {
           <Button size="md" icon="layoutSide" onClick={() => void api.overlayToggle().catch(toastError)}>
             {t("live.overlay")}
           </Button>
-          {instances.length > 1 && (
-            <Button size="md" icon="grid" onClick={() => void api.instancesTile(false).catch(toastError)}>
-              {t("live.tile")}
-            </Button>
-          )}
         </div>
       </header>
+      <div className="live-cards">
+        <MultiboxCard count={instances.length} />
+        <WatcherPanel />
+      </div>
       {instances.length > 0 && <Broadcast accounts={instances.map((i) => i.accountId).filter((a) => picked.has(a))} picked={picked.size} />}
       {instances.length === 0 ? (
         <section className="panel live-empty">
@@ -144,7 +146,7 @@ function LiveTile({ inst: i, n, account, rate, main, picked, onPick }: { inst: I
     <li className="live-tile" data-live={i.state} data-hidden={status === "minimized" || undefined} data-picked={picked || undefined} data-alert={i.state === "disconnected" || undefined}>
       <button type="button" className="live-pic" onClick={play} aria-label={t("live.playName", { name })}>
         <canvas ref={canvas} />
-        {i.state === "disconnected" ? <span className="live-note live-note-alert">{t("live.disconnected")}</span> : note && <span className="live-note">{note}</span>}
+        {i.state === "disconnected" ? <span className="live-note live-note-alert">{i.note ? meaningOf({ kind: "disconnect", reason: i.note }) : t("live.disconnected")}</span> : note && <span className="live-note">{note}</span>}
         <span className="live-n" aria-hidden="true">{n}</span>
       </button>
       <div className="live-foot">

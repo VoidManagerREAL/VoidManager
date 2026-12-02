@@ -21,6 +21,10 @@ struct Peak {
 }
 
 /// The tracker's peak: kept between polls, which each run on a blocking thread.
+/// The RAM trimmer's last trim of each client (by pid): one a client every `TRIM_AGAIN` at most, so
+/// a client that always grows back isn't faulting its memory in over and over.
+static TRIMMED: std::sync::LazyLock<std::sync::Mutex<std::collections::HashMap<u32, std::time::Instant>>> = std::sync::LazyLock::new(Default::default);
+const TRIM_AGAIN: std::time::Duration = std::time::Duration::from_secs(30);
 static PEAK: std::sync::Mutex<Peak> = std::sync::Mutex::new(Peak { hour: 0, most: 0 });
 
 impl Peak {
@@ -1372,6 +1376,26 @@ impl Tracker {
                         });
                     }
                     // Restarts wait (not reset) while a launch, batch or rejoin runs; the throttle doesn't.
+                    // The RAM trimmer: a client over its limit is trimmed, never the one in front.
+                    if v.trim_above_mb > 0 && tick.is_multiple_of(3) && !clients.is_empty() {
+                        let front = process::foreground_pid();
+                        let over: Vec<(u32, u64)> = clients
+                            .iter()
+                            .filter(|c| Some(c.1) != front)
+                            .filter(|c| super::metrics::read(c.1, c.2).is_some_and(|r| r.memory >> 20 > u64::from(v.trim_above_mb)))
+                            .map(|c| (c.1, c.2))
+                            .collect();
+                        let mut last = TRIMMED.lock().unwrap_or_else(|e| e.into_inner());
+                        let now = std::time::Instant::now();
+                        last.retain(|_, at| now.duration_since(*at) < TRIM_AGAIN);
+                        for (pid, t0) in over {
+                            if last.contains_key(&pid) {
+                                continue;
+                            }
+                            last.insert(pid, now);
+                            let _ = s.limiter.logged_trim("over the RAM trimmer's limit", pid, t0);
+                        }
+                    }
                     if tick.is_multiple_of(10) && !clients.is_empty() {
                         let mb = |pid, t0| super::metrics::read(pid, t0).map(|r| r.private >> 20);
                         // An account's own profile can set its limit.

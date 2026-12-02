@@ -46,6 +46,7 @@ export type Field =
   | "local:accountEmail"
   | "local:waveHeight"
   | "local:waveSpeed"
+  | "local:waveStyle"
   | "local:textSize"
   | "local:previewFps";
 
@@ -212,6 +213,7 @@ const SETTINGS_ENTRIES: readonly Entry[] = [
   { id: "level", place: appearance, label: "settings.level", hint: "settings.levelHint", field: "local:level", control: CUSTOM, aliases: ["beginner", "intermediate", "master", "experience", "simple", "hide tabs", "show tabs", "advanced"] },
   { id: "waves", place: appearance, label: "settings.waves", hint: "settings.wavesHint", field: "local:waves", control: CUSTOM, aliases: ["wave", "background", "wavy", "animated background"] },
   { id: "waveHeight", place: appearance, label: "settings.waveHeight", field: "local:waveHeight", control: CUSTOM, aliases: ["wave size", "wave height"] },
+  { id: "waveStyle", place: appearance, label: "settings.waveStyle", hint: "settings.waveStyleHint", field: "local:waveStyle", control: CUSTOM, aliases: ["stars", "nebula", "background", "space"] },
   { id: "waveSpeed", place: appearance, label: "settings.waveSpeed", field: "local:waveSpeed", control: CUSTOM, aliases: ["wave speed"] },
   { id: "closeToTray", place: appearance, label: "settings.closeToTray", hint: "settings.closeToTrayHint", field: "closeToTray", control: SWITCH, aliases: ["minimize", "hide"] },
   { id: "skipSplash", place: appearance, label: "settings.skipSplash", hint: "settings.skipSplashHint", field: "skipSplash", control: SWITCH, aliases: ["intro", "startup", "animation"] },

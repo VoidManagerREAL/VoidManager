@@ -1,7 +1,7 @@
 import { SIZES, useTextSize, type TextSize } from "../../../app/textSize";
 import { LEVELS, setLevel, useLevel, type Level } from "../../../app/level";
 import { isEmail, useAccountEmail } from "../../../app/account";
-import { setWaveHeight, setWaveMode, useWaveHeight, useWaveMode, type WaveHeight, type WaveMode, setWaveSpeed, useWaveSpeed, type WaveSpeed } from "../../../ui/waves";
+import { setWaveHeight, setWaveMode, useWaveHeight, useWaveMode, type WaveHeight, type WaveMode, setWaveSpeed, useWaveSpeed, type WaveSpeed, setWaveStyle, useWaveStyle, type WaveStyle } from "../../../ui/waves";
 import { useId, useRef, useState, type FormEvent } from "react";
 import { motion } from "motion/react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -491,6 +491,23 @@ export function WaveHeightRow() {
           { value: "low", label: t("settings.waveLow") },
           { value: "medium", label: t("settings.waveMedium") },
           { value: "high", label: t("settings.waveHigh") },
+        ]}
+      />
+    </SettingRow>
+  );
+}
+
+export function WaveStyleRow() {
+  const style = useWaveStyle();
+  return (
+    <SettingRow id="waveStyle">
+      <Segmented
+        label={t("settings.waveStyle")}
+        value={style}
+        onChange={(v) => setWaveStyle(v as WaveStyle)}
+        options={[
+          { value: "nebula", label: t("settings.waveStyleNebula") },
+          { value: "waves", label: t("settings.waveStyleWaves") },
         ]}
       />
     </SettingRow>

@@ -19,7 +19,7 @@ import { SettingSection } from "./kit/SettingSection";
 import { dyn, entry, shown, type Entry } from "./registry";
 import { keyOf, placeNames, search, type HitGroup } from "./search";
 import { ReplayTourRow, SelfUpdateRow, SupportRow, VersionRow } from "./rows/about";
-import { AccentRow, BackgroundRow, LookRow, LookShareRow, MotionRow, TextSizeRow, SoundRow, ThemeRow, ThemesRow, WaveHeightRow, WaveSpeedRow, WavesRow, LevelRow, AccountEmailRow } from "./rows/appearance";
+import { AccentRow, BackgroundRow, LookRow, LookShareRow, MotionRow, TextSizeRow, SoundRow, ThemeRow, ThemesRow, WaveHeightRow, WaveSpeedRow, WaveStyleRow, WavesRow, LevelRow, AccountEmailRow } from "./rows/appearance";
 import { BackupRow, BrowserDataRow, CleanLogsRow, DataFolderRow } from "./rows/data";
 import { BreakerRow, ClientCard, LauncherRow, MultiRow, ShutdownRow } from "./rows/launching";
 import { EncryptionRow, MasterPasswordRow, PublicNetworkRow, RecoveryCodeRow } from "./rows/security";
@@ -50,6 +50,7 @@ const RENDERERS: RowRenderers = {
   accountEmail: AccountEmailRow,
   waveHeight: WaveHeightRow,
   waveSpeed: WaveSpeedRow,
+  waveStyle: WaveStyleRow,
   textSize: TextSizeRow,
   encryption: EncryptionRow,
   masterPassword: MasterPasswordRow,

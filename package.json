@@ -25,7 +25,8 @@
     "test:reminders": "node --experimental-strip-types scripts/test-reminders.mjs",
     "test:boost": "node --experimental-strip-types scripts/test-boost.mjs",
     "test:macros": "node --experimental-strip-types scripts/test-macros.mjs",
-    "test:signup": "node --experimental-strip-types scripts/test-signup.mjs"
+    "test:signup": "node --experimental-strip-types scripts/test-signup.mjs",
+    "test:watcher": "node --experimental-strip-types scripts/test-watcher.mjs"
   },
   "dependencies": {
     "@fontsource-variable/geist-mono": "^5.3.0",

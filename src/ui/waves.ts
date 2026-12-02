@@ -7,9 +7,12 @@ import { readStored, writeStored } from "./stored";
 export type WaveMode = "moving" | "still" | "off";
 export type WaveHeight = "low" | "medium" | "high";
 export type WaveSpeed = "slow" | "normal" | "fast";
+/** "nebula": drifting violet clouds and twinkling stars behind the waves; "waves": the waves alone. */
+export type WaveStyle = "nebula" | "waves";
 const MODE = "voidmanager.waves";
 const HEIGHT = "voidmanager.waveHeight";
 const SPEED = "voidmanager.waveSpeed";
+const STYLE = "voidmanager.waveStyle";
 
 const { subscribe, notify } = signal();
 const readMode = (): WaveMode => {
@@ -27,6 +30,14 @@ const readSpeed = (): WaveSpeed => {
 let mode = readMode();
 let height = readHeight();
 let speed = readSpeed();
+let style: WaveStyle = readStored(STYLE) === "waves" ? "waves" : "nebula";
+
+export function setWaveStyle(next: WaveStyle) {
+  style = next;
+  writeStored(STYLE, next === "nebula" ? null : next);
+  notify();
+}
+export const useWaveStyle = () => useSyncExternalStore(subscribe, () => style, () => "nebula" as WaveStyle);
 
 export function setWaveMode(next: WaveMode) {
   mode = next;

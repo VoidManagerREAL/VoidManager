@@ -536,5 +536,6 @@
   "Broadcast": "一斉送信",
   "Stuck clients close after 1 to 240 minutes, or never (0).": "止まったクライアントは 1〜240 分後に閉じます（0 で閉じません）。",
   "Macro {name}'s colour trigger needs a spot, a colour, and a wait of 1 to 3600 seconds.": "マクロ {name} の色トリガーには、位置、色、1〜3600 秒の待ち時間が必要です。",
-  "Roblox's answer couldn't be read.": "Roblox の応答を読み取れませんでした。"
+  "Roblox's answer couldn't be read.": "Roblox の応答を読み取れませんでした。",
+  "The RAM trimmer's limit is 100 to 8000 MB, or off (0).": "メモリ解放のしきい値は 100〜8000 MB、またはオフ（0）です。"
 }

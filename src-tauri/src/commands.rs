@@ -5228,6 +5228,12 @@ pub(crate) fn set_settings(app: &AppHandle, s: &App, patch: SettingsPatch) -> Re
         }
         v.account_watch = w;
     }
+    if let Some(mb) = patch.trim_above_mb {
+        if mb != 0 && !(100..=8000).contains(&mb) {
+            return Err(AppError::Invalid(tr!("The RAM trimmer's limit is 100 to 8000 MB, or off (0).")));
+        }
+        v.trim_above_mb = mb;
+    }
     if let Some(m) = patch.close_idle_min {
         if m > 240 {
             return Err(AppError::Invalid(tr!("Stuck clients close after 1 to 240 minutes, or never (0).")));

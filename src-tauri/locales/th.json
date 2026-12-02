@@ -536,5 +536,6 @@
   "Broadcast": "ส่งพร้อมกัน",
   "Stuck clients close after 1 to 240 minutes, or never (0).": "ไคลเอนต์ที่ค้างจะปิดหลัง 1 ถึง 240 นาที หรือไม่ปิดเลย (0)",
   "Macro {name}'s colour trigger needs a spot, a colour, and a wait of 1 to 3600 seconds.": "ตัวเรียกด้วยสีของมาโคร {name} ต้องมีจุด สี และเวลารอ 1 ถึง 3600 วินาที",
-  "Roblox's answer couldn't be read.": "อ่านคำตอบของ Roblox ไม่ได้"
+  "Roblox's answer couldn't be read.": "อ่านคำตอบของ Roblox ไม่ได้",
+  "The RAM trimmer's limit is 100 to 8000 MB, or off (0).": "ค่าของตัวล้างหน่วยความจำคือ 100 ถึง 8000 MB หรือปิด (0)"
 }

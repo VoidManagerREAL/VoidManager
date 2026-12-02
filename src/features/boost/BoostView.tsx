@@ -5,7 +5,7 @@ import { api, type Settings, type SettingsPatch, type TrimAll } from "../../api"
 import { useInstances, useMetrics, useSetSettings, useSettings, useSystemUsage } from "../../data";
 import { fmtNum, t } from "../../i18n";
 import { Button } from "../../ui/Button";
-import { Segmented, Switch } from "../../ui/controls";
+import { OffOrNumberField, Segmented, Switch } from "../../ui/controls";
 import { Num } from "../../ui/motion";
 import { toastError } from "../../ui/Toast";
 import { isRunning } from "../launch/Running";
@@ -175,6 +175,16 @@ function RamTrimmer({ s }: { s: Settings }) {
           onChange={(trimEveryMin) => set.mutate({ trimEveryMin })}
         />
       </div>
+      <Row label={t("boost.trimAbove")} hint={t("boost.trimAboveHint")}>
+        <OffOrNumberField
+          label={t("boost.trimAbove")}
+          value={s.trimAboveMb}
+          range={{ min: 100, max: 8000, on: 350 }}
+          unit={t("boost.mb")}
+          short="MB"
+          onCommit={(trimAboveMb) => set.mutate({ trimAboveMb })}
+        />
+      </Row>
       <p className="meta">{t("boost.ramNote")}</p>
     </section>
   );

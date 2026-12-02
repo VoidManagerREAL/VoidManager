@@ -161,3 +161,40 @@
     font-weight: 600;
   }
 }
+
+@layer views {
+  .live-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+    gap: 12px;
+  }
+  .mb-card {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px 18px;
+  }
+  .mb-icon {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 11px;
+    background: color-mix(in srgb, var(--accent) 18%, transparent);
+    color: var(--accent-text);
+  }
+  .mb-option {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .mb-glyph rect {
+    fill: currentColor;
+    opacity: 0.7;
+  }
+  .mb-glyph .mb-glyph-off {
+    fill: none;
+    stroke: currentColor;
+    stroke-dasharray: 2 2;
+  }
+}
