@@ -21,7 +21,7 @@ and automation, in one clean app.
 Get the newest **VoidManager-Setup.exe** from [Releases](https://github.com/VoidManagerREAL/VoidManager/releases). It installs for your
 Windows user (no admin rights) and keeps itself up to date: every update is signed, and VoidManager refuses one that isn't.
 
-Questions, bugs and ideas: [VoidManager's Discord](https://discord.gg/3PbaeBur83).
+Questions, bugs and ideas: [VoidManager's Discord](https://discord.gg/TxcRhmvdcf).
 
 ## What it does
 
