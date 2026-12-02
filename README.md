@@ -18,7 +18,7 @@ and automation, in one clean app.
 
 ## Download
 
-Get the newest **VoidManager-Setup.exe** from [Releases](https://gitlab.com/voidflarerblx/voidmanager/-/releases). It installs for your
+Get the newest **VoidManager-Setup.exe** from [Releases](https://github.com/VoidManagerREAL/VoidManager/releases). It installs for your
 Windows user (no admin rights) and keeps itself up to date: every update is signed, and VoidManager refuses one that isn't.
 
 Questions, bugs and ideas: [VoidManager's Discord](https://discord.gg/3PbaeBur83).
@@ -69,7 +69,7 @@ Needs Windows 10 (1809+) or 11, x64, and the WebView2 Runtime (built into Window
 installer, [Inno Setup 6.6+](https://jrsoftware.org/isdl.php).
 
 ```powershell
-git clone https://gitlab.com/voidflarerblx/voidmanager.git
+git clone https://github.com/VoidManagerREAL/VoidManager.git
 cd voidmanager
 npm ci
 npm run tauri dev        # the full app, with hot reload
@@ -95,8 +95,8 @@ repository **Variables** under *Settings › Secrets and variables › Actions*)
 
 | Variable | Turns on |
 |---|---|
-| `VOIDMANAGER_GITLAB_PROJECT` | `group/name` on gitlab.com: update checks, release notes in News, the Releases link |
-| `VOIDMANAGER_GITHUB_REPO` | The same from a GitHub repository, when there's no GitLab project |
+| `VOIDMANAGER_GITHUB_REPO` | `owner/name` on GitHub: update checks, release notes in News, the Releases link |
+| `VOIDMANAGER_GITLAB_PROJECT` | The same from a gitlab.com project instead (wins when both are set) |
 | `VOIDMANAGER_DISCORD_INVITE` | The Discord button (`https://discord.gg/...`) |
 | `VOIDMANAGER_DISCORD_APP_ID` | Discord rich presence: create an app at discord.com/developers, upload your logo as an art asset named `voidmanager` |
 | `VOIDMANAGER_DONATE_URL` | The Donate button (Ko-fi, Buy Me a Coffee, a Roblox gamepass, GitHub Sponsors) |

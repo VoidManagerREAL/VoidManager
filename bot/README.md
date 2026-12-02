@@ -33,9 +33,9 @@ Needs Node 20 or newer, and these environment variables:
 | Variable | |
 | --- | --- |
 | `DISCORD_TOKEN` | Required. The bot's token (Developer Portal › your app › Bot › Reset Token). Keep it secret. |
-| `GITLAB_PROJECT` | `group/name` of VoidManager's GitLab project, where releases are read. Default `voidflarerblx/voidmanager`. |
-| `RELEASES_FROM` | `gitlab` (default) or `github`. |
-| `GITHUB_REPO`, `GITHUB_TOKEN` | Only with `RELEASES_FROM=github`: the repository, and an optional token for a higher rate limit. |
+| `GITLAB_PROJECT` | Only with `RELEASES_FROM=gitlab`: the `group/name` of a GitLab project to read releases from. |
+| `RELEASES_FROM` | `github` (default) or `gitlab`. |
+| `GITHUB_REPO`, `GITHUB_TOKEN` | The repository (default `VoidManagerREAL/VoidManager`), and an optional token for a higher rate limit. |
 | `PORT` | The health page's port (Render sets it). |
 
 ```

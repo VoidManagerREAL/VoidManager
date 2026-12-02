@@ -27,3 +27,18 @@ The first VoidManager.
 - **The Void look.** Violet colours, new type, and animated waves you can still, lower, slow down or
   turn off. Animations go Full, Light or Off.
 - **Imports** from RoSync backups, alongside RoALT backups, Roblox Account Manager and cookie lists.
+- **Watcher.** Disconnected, crashed and frozen clients come back by themselves. Roblox's error codes in
+  plain words with what to do about them, a summary of the last day, and an outage guard that waits for
+  your internet instead of burning relaunches.
+- **Focus helpers.** Sound follows the client you're playing, hover to focus, coloured window frames per
+  account, and fading the clients you're not playing.
+- **Per-client volume, spotlight, timers and pictures** on every Live tile; save full-size pictures of
+  every client at once.
+- **Setup packs.** AFK grinding, Multibox, One main or Low-end PC, set up in one click.
+- **Macro loops and colour branches**, and colour triggers that can alert you on your phone.
+- **RAM trimmer** that trims any client over a limit, **Roblox cache cleaner**, and **night mode** for
+  quiet hours.
+- **Wardrobe** for saving outfits any account can wear, outfit copying, and **which of your accounts own
+  a game's passes**.
+- **Rules** for a game's player count, alongside crashes, disconnects, shouts, away and power.
+- **A dock you can customise**: pin any tool to it, or move places off it.
