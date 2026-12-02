@@ -2958,5 +2958,7 @@
   "live.castPicked_other": "Pošalji na {n} odabranih klijenata:",
   "float.overlayTitle_one": "{n} klijent",
   "float.overlayTitle_few": "{n} klijenta",
-  "float.overlayTitle_other": "{n} klijenata"
+  "float.overlayTitle_other": "{n} klijenata",
+  "app.getHelp": "Zatraži pomoć",
+  "app.getHelpCopied": "Izvještaj je kopiran (bez kolačića i lozinki). Zalijepi ga na VoidManagerov Discord da ti neko pomogne."
 }

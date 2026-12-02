@@ -2828,5 +2828,7 @@
   "live.overlay": "โอเวอร์เลย์ขนาดเล็ก",
   "live.pip": "แยก {name} ออกมาไว้บนสุด",
   "live.castPicked_other": "ส่งไป {n} ไคลเอนต์ที่เลือก:",
-  "float.overlayTitle_other": "{n} ไคลเอนต์"
+  "float.overlayTitle_other": "{n} ไคลเอนต์",
+  "app.getHelp": "ขอความช่วยเหลือ",
+  "app.getHelpCopied": "คัดลอกรายงานแล้ว (ไม่มีคุกกี้หรือรหัสผ่าน) วางใน Discord ของ VoidManager เพื่อให้มีคนช่วย"
 }

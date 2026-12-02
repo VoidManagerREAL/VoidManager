@@ -2828,5 +2828,7 @@
   "live.overlay": "Overlay mini",
   "live.pip": "Keluarkan {name} di atas",
   "live.castPicked_other": "Kirim ke {n} klien terpilih:",
-  "float.overlayTitle_other": "{n} klien"
+  "float.overlayTitle_other": "{n} klien",
+  "app.getHelp": "Minta bantuan",
+  "app.getHelpCopied": "Laporanmu sudah disalin (tanpa cookie atau kata sandi). Tempel di Discord VoidManager agar ada yang bisa membantu."
 }

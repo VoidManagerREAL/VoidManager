@@ -2893,5 +2893,7 @@
   "live.castPicked_one": "An {n} gewählten Client senden:",
   "live.castPicked_other": "An {n} gewählte Clients senden:",
   "float.overlayTitle_one": "{n} Client",
-  "float.overlayTitle_other": "{n} Clients"
+  "float.overlayTitle_other": "{n} Clients",
+  "app.getHelp": "Hilfe holen",
+  "app.getHelpCopied": "Dein Bericht ist kopiert (ohne Cookies oder Passwörter). Füg ihn in VoidManagers Discord ein, damit dir jemand helfen kann."
 }

@@ -2828,5 +2828,7 @@
   "live.overlay": "迷你悬浮窗",
   "live.pip": "把 {name} 置顶弹出",
   "live.castPicked_other": "发送到选中的 {n} 个客户端：",
-  "float.overlayTitle_other": "{n} 个客户端"
+  "float.overlayTitle_other": "{n} 个客户端",
+  "app.getHelp": "获取帮助",
+  "app.getHelpCopied": "报告已复制（不含 Cookie 或密码）。把它粘贴到 VoidManager 的 Discord，就有人能帮你。"
 }

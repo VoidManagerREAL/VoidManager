@@ -2893,5 +2893,7 @@
   "live.castPicked_one": "Envoyer à {n} client choisi :",
   "live.castPicked_other": "Envoyer à {n} clients choisis :",
   "float.overlayTitle_one": "{n} client",
-  "float.overlayTitle_other": "{n} clients"
+  "float.overlayTitle_other": "{n} clients",
+  "app.getHelp": "Obtenir de l'aide",
+  "app.getHelpCopied": "Ton rapport est copié (sans cookies ni mots de passe). Colle-le dans le Discord de VoidManager pour qu'on puisse t'aider."
 }

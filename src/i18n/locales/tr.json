@@ -2893,5 +2893,7 @@
   "live.castPicked_one": "Seçilen {n} istemciye gönder:",
   "live.castPicked_other": "Seçilen {n} istemciye gönder:",
   "float.overlayTitle_one": "{n} istemci",
-  "float.overlayTitle_other": "{n} istemci"
+  "float.overlayTitle_other": "{n} istemci",
+  "app.getHelp": "Yardım al",
+  "app.getHelpCopied": "Raporun kopyalandı (çerez veya şifre içermez). Biri yardım edebilsin diye VoidManager'ın Discord'una yapıştır."
 }

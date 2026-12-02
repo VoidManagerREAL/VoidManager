@@ -2893,5 +2893,7 @@
   "float.inGame": "In game",
   "float.disconnected": "Disconnected",
   "live.overlay": "Mini overlay",
-  "live.pip": "Pop {name} out on top"
+  "live.pip": "Pop {name} out on top",
+  "app.getHelp": "Get help",
+  "app.getHelpCopied": "Your report is copied (no cookies or passwords in it). Paste it in VoidManager's Discord so someone can help."
 }

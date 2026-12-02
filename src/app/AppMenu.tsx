@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import type { VaultMode } from "../api";
+import { writeText } from "@tauri-apps/plugin-clipboard-manager";
+import { api, type VaultMode } from "../api";
 import { useOnline, useSettings } from "../data";
 import { fmtNum, t } from "../i18n";
 import { DISCORD_INVITE, DONATE_URL, HAS_EXTRAS } from "../brand";
 import { Icon, Logo } from "../ui/Icon";
 import { MenuItem, MenuSeparator, Popover, useAnchor } from "../ui/Popover";
-import { toastError } from "../ui/Toast";
+import { toast, toastError } from "../ui/Toast";
 import { KillAllButton } from "./KillAll";
 import { requestNavigation } from "./navigation";
 
@@ -97,6 +98,11 @@ export function AppMenu({ unlocked, vaultMode, onRefresh, onHallOfFame, onPalett
             {t("app.joinDiscord")}
           </MenuItem>
         )}
+        {DISCORD_INVITE && unlocked && (
+          <MenuItem icon="info" onSelect={getHelp}>
+            {t("app.getHelp")}
+          </MenuItem>
+        )}
         {HAS_EXTRAS && (
           <MenuItem icon="trophy" onSelect={onHallOfFame}>
             {t("hallOfFame.button")}
@@ -118,4 +124,17 @@ export function AppMenu({ unlocked, vaultMode, onRefresh, onHallOfFame, onPalett
       </Popover>
     </>
   );
+}
+
+/** Get help: copies the diagnostics report (no cookies or secrets in it) and opens VoidManager's
+ * Discord, where it can be pasted into a help post. */
+function getHelp() {
+  api
+    .diagnosticsText()
+    .then(writeText)
+    .then(() => {
+      toast(t("app.getHelpCopied"));
+      return openUrl(DISCORD_INVITE);
+    })
+    .catch(toastError);
 }

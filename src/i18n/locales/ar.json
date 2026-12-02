@@ -3153,5 +3153,7 @@
   "float.overlayTitle_two": "عميلان",
   "float.overlayTitle_few": "{n} عملاء",
   "float.overlayTitle_many": "{n} عميلًا",
-  "float.overlayTitle_other": "{n} عميل"
+  "float.overlayTitle_other": "{n} عميل",
+  "app.getHelp": "طلب المساعدة",
+  "app.getHelpCopied": "نُسخ تقريرك (من دون ملفات تعريف الارتباط أو كلمات المرور). الصقه في Discord الخاص بـ VoidManager ليساعدك أحد."
 }

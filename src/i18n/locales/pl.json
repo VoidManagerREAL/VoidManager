@@ -2958,5 +2958,7 @@
   "live.castPicked_many": "Wyślij do {n} wybranych klientów:",
   "float.overlayTitle_one": "{n} klient",
   "float.overlayTitle_few": "{n} klientów",
-  "float.overlayTitle_many": "{n} klientów"
+  "float.overlayTitle_many": "{n} klientów",
+  "app.getHelp": "Uzyskaj pomoc",
+  "app.getHelpCopied": "Raport jest skopiowany (bez ciasteczek i haseł). Wklej go na Discordzie VoidManagera, żeby ktoś mógł pomóc."
 }

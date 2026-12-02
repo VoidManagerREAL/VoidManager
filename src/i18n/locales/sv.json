@@ -2893,5 +2893,7 @@
   "live.castPicked_one": "Skicka till {n} vald klient:",
   "live.castPicked_other": "Skicka till {n} valda klienter:",
   "float.overlayTitle_one": "{n} klient",
-  "float.overlayTitle_other": "{n} klienter"
+  "float.overlayTitle_other": "{n} klienter",
+  "app.getHelp": "Få hjälp",
+  "app.getHelpCopied": "Din rapport är kopierad (utan cookies eller lösenord). Klistra in den i VoidManagers Discord så kan någon hjälpa dig."
 }

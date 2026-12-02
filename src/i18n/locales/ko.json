@@ -2828,5 +2828,7 @@
   "live.overlay": "미니 오버레이",
   "live.pip": "{name}을(를) 맨 위에 띄우기",
   "live.castPicked_other": "선택한 클라이언트 {n}개에 보내기:",
-  "float.overlayTitle_other": "클라이언트 {n}개"
+  "float.overlayTitle_other": "클라이언트 {n}개",
+  "app.getHelp": "도움 받기",
+  "app.getHelpCopied": "보고서를 복사했습니다(쿠키나 비밀번호는 없음). VoidManager Discord에 붙여넣으면 도움을 받을 수 있어요."
 }

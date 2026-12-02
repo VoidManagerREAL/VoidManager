@@ -2958,5 +2958,7 @@
   "live.castPicked_many": "Отправить в {n} выбранных клиентов:",
   "float.overlayTitle_one": "{n} клиент",
   "float.overlayTitle_few": "{n} клиента",
-  "float.overlayTitle_many": "{n} клиентов"
+  "float.overlayTitle_many": "{n} клиентов",
+  "app.getHelp": "Получить помощь",
+  "app.getHelpCopied": "Отчёт скопирован (без cookie и паролей). Вставь его в Discord VoidManager, чтобы тебе помогли."
 }

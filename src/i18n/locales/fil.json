@@ -2893,5 +2893,7 @@
   "live.castPicked_one": "Ipadala sa {n} napiling client:",
   "live.castPicked_other": "Ipadala sa {n} napiling client:",
   "float.overlayTitle_one": "{n} client",
-  "float.overlayTitle_other": "{n} client"
+  "float.overlayTitle_other": "{n} client",
+  "app.getHelp": "Humingi ng tulong",
+  "app.getHelpCopied": "Nakopya na ang report mo (walang cookie o password). I-paste ito sa Discord ng VoidManager para may makatulong."
 }

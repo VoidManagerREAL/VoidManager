@@ -2828,5 +2828,7 @@
   "live.overlay": "Lớp phủ mini",
   "live.pip": "Tách {name} ra nổi trên cùng",
   "live.castPicked_other": "Gửi đến {n} client đã chọn:",
-  "float.overlayTitle_other": "{n} client"
+  "float.overlayTitle_other": "{n} client",
+  "app.getHelp": "Nhờ trợ giúp",
+  "app.getHelpCopied": "Đã sao chép báo cáo (không có cookie hay mật khẩu). Dán vào Discord của VoidManager để mọi người giúp bạn."
 }

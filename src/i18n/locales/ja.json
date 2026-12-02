@@ -2828,5 +2828,7 @@
   "live.overlay": "ミニオーバーレイ",
   "live.pip": "{name} を最前面に表示",
   "live.castPicked_other": "選んだ {n} 個のクライアントへ送信：",
-  "float.overlayTitle_other": "{n} 個のクライアント"
+  "float.overlayTitle_other": "{n} 個のクライアント",
+  "app.getHelp": "ヘルプを受ける",
+  "app.getHelpCopied": "レポートをコピーしました（Cookie やパスワードは含まれません）。VoidManager の Discord に貼り付けて相談してください。"
 }
