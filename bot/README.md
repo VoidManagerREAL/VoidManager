@@ -1,30 +1,69 @@
 # VoidManager bot
 
-The Discord bot of VoidManager's server. It builds the server's channels and roles, hands out roles from
-buttons, opens private support tickets, takes bug reports and ideas through forms, answers common
-questions, and announces each new VoidManager release from GitLab.
+The Discord bot of VoidManager's server. One `/setup` builds the whole server, and then it runs it:
+tickets, the Content Creator program, giveaways, moderation with AutoMod, role buttons, bug reports and
+ideas, FAQs, a member count, welcomes, logs, and an announcement for each new VoidManager release.
+
+## /setup
+
+Admins only, and safe to run again: it adds what's missing, fixes permissions and refreshes the panels,
+and never deletes anything of yours. It makes:
+
+- **Roles**: Moderator, Content Creator, Beta Tester, Update Pings, Giveaway Pings, Member (given to
+  everyone, and to each new member)
+- **Start here**: welcome (download buttons), rules, announcements, roles (ping buttons), giveaways
+- **Community**: general, showcase, off-topic
+- **Content Creators**: creator-program (perks, requirements and the Apply button), creator-videos
+  (everyone reads, creators post), creator-lounge (creators and staff only)
+- **Hangout**: Lounge (voice)
+- **Support**: support (the ticket menu), bug-reports and suggestions (forums in a Community server)
+- **Tickets**: where each ticket gets its own private channel
+- **Staff** (Moderators only): staff, bot-log, mod-log, creator-applications, ticket-transcripts, bot-data
+- A **👥 Members** counter at the top
+- **AutoMod** rules (Discord's own, so they work even while the bot is offline): scams and cookie
+  loggers, invite links, mention spam, slurs and explicit content, and spam. Staff are exempt; every
+  block shows up in mod-log.
 
 ## Commands
 
-| Command | What it does |
-| --- | --- |
-| `/setup` | Builds the server: roles (Moderator, Beta Tester, Update Pings), the channels below, and the panels in welcome, rules, roles and support. Admins only. Safe to run again: it adds what's missing and fixes permissions, and never deletes. |
-| `/download` | The newest installer. |
-| `/changelog [version]` | A version's release notes. |
-| `/faq topic` | Quick answers: installing, the SmartScreen warning, account safety, multiple clients, phone, macros, updating. |
-| `/bug`, `/suggest` | A form; the result becomes a post in bug-reports or suggestions. |
-| `/status` | Uptime, ping and the newest version. |
+| Command | Who | What it does |
+| --- | --- | --- |
+| `/setup` | Admins | Builds or repairs the server (above). |
+| `/announce [ping] [channel]` | Manage Server | A form; posts an announcement embed, with an optional ping. |
+| `/warn`, `/warnings`, `/clearwarnings` | Timeout Members | Warnings with case numbers. 3 warnings mean a 1-hour timeout, 5 a kick. |
+| `/timeout`, `/untimeout` | Timeout Members | Durations like `10m`, `2h`, `3d` (up to 28 days). |
+| `/kick`, `/ban`, `/unban` | Kick / Ban Members | The member is told why by DM first. |
+| `/purge amount [user]` | Manage Messages | Deletes up to 100 recent messages here. |
+| `/slowmode`, `/lock`, `/unlock` | Manage Channels | For the channel you're in. |
+| `/ticket add`, `remove`, `close` | Manage Messages | Inside a ticket. |
+| `/giveaway start`, `end`, `reroll`, `cancel`, `list` | Manage Server | Giveaways with an Enter button, optional role-only entry, several winners; they end on time even after a restart. |
+| `/creator requirements` | Everyone | The creator program's requirements. |
+| `/creator set`, `remove` | Manage Server / Roles | Change the requirements (followers, average views, platforms, extra rules, open or closed), or take the role away. |
+| `/download`, `/changelog`, `/faq`, `/status` | Everyone | VoidManager's installer, release notes, quick answers. |
+| `/bug`, `/suggest` | Everyone | A form; the result becomes a post in bug-reports or suggestions. |
+| `/userinfo`, `/serverinfo` | Everyone | About a member or the server. |
 
-New releases are posted in announcements (with an Update Pings mention) within 10 minutes of being
-published, once each.
+Staff commands only show for members with the permission. Server Settings › Integrations › the bot
+changes who sees what.
 
-## Channels `/setup` makes
+### Tickets
 
-- **Start here**: welcome, rules, announcements, roles (read-only)
-- **Community**: general, showcase, off-topic
-- **Support**: support (the ticket button), bug-reports and suggestions (forums in a Community
-  server, else plain channels)
-- **Staff** (Moderators only): staff, bot-log
+Members pick a topic in support (help, bug, report a member, creator question, partnership, other) and
+describe it; the bot opens a private channel under Tickets for them and the Moderators. Staff can
+claim it; closing it saves a transcript in ticket-transcripts, DMs a copy to the member, and deletes the
+channel. One open ticket per member.
+
+### Content Creator program
+
+The Apply button opens a form: platform, channel link, followers, average views, and what they make.
+Answers that miss the requirements are turned away at once with what's missing; the rest go to
+creator-applications with Accept and Deny. Accept gives the Content Creator role; Deny asks for a reason.
+Both are DMed. Someone denied can apply again after 7 days.
+
+### Where it keeps things
+
+Warnings, cases, giveaways, open tickets and the creator settings are saved as a file in bot-data, so they
+survive restarts (Render's free disk doesn't). Don't post in or clear that channel.
 
 ## Running it
 
@@ -44,13 +83,19 @@ npm ci
 DISCORD_TOKEN=... npm start
 ```
 
-In the Developer Portal, under Bot, turn on **Server Members Intent** so new members are greeted
-(the bot runs without it, minus the greeting).
+In the Developer Portal › your app › Bot, turn on **Server Members Intent** (greetings, the Member
+role, the member count) and **Message Content Intent** (logging deleted and edited messages). The bot
+still runs without them, minus those parts.
+
+Invite it with the `bot` and `applications.commands` scopes and the **Administrator** permission, then
+drag its role to the top of the role list so it can moderate everyone below it. Run `/setup`.
 
 ### On Render
 
-New › Web Service › this repository, then: Root Directory `bot`, Runtime Node, Build Command
-`npm ci`, Start Command `npm start`, Health Check Path `/`, and `DISCORD_TOKEN` under Environment.
+New › Blueprint › this repository: `render.yaml` sets up the `voidmanager-bot` service, and Render asks
+for `DISCORD_TOKEN`. Or by hand: New › Web Service › this repository, Root Directory `bot`, Runtime
+Node, Build Command `npm ci`, Start Command `npm start`, Health Check Path `/`, and `DISCORD_TOKEN`
+under Environment.
 
 Render's free plan stops a service after 15 minutes without web traffic, which takes the bot
 offline. Either pick the Starter plan, or point a free uptime monitor (UptimeRobot, Better Stack) at

@@ -2,10 +2,12 @@
   "name": "voidmanager-bot",
   "version": "1.0.0",
   "private": true,
-  "description": "VoidManager's Discord bot: builds the server, hands out roles, opens support tickets, answers FAQs and announces new releases.",
+  "description": "VoidManager's Discord bot: builds the server with /setup, then runs tickets, the Content Creator program, giveaways, moderation and AutoMod, and announces new releases.",
   "type": "module",
   "main": "src/index.js",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "start": "node src/index.js",
     "test": "node --test test/*.test.js"
