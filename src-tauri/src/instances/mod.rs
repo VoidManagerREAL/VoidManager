@@ -8,6 +8,7 @@ pub mod recorder;
 pub mod triggers;
 pub mod focus;
 pub mod cache;
+pub mod night;
 pub(crate) mod audio;
 mod autopsy;
 mod capture;

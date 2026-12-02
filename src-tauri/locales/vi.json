@@ -543,5 +543,9 @@
   "Give the outfit a name.": "Hãy đặt tên cho bộ đồ.",
   "The wardrobe holds {n} outfits. Delete one first.": "Tủ đồ chứa được {n} bộ. Hãy xoá một bộ trước.",
   "Internet's back. Bringing the disconnected clients back.": "Đã có mạng lại. Đang đưa các client bị rớt quay lại.",
-  "Internet's down. The Watcher waits for it to come back before relaunching anything.": "Mất mạng. Bộ canh gác chờ mạng trở lại rồi mới khởi chạy lại."
+  "Internet's down. The Watcher waits for it to come back before relaunching anything.": "Mất mạng. Bộ canh gác chờ mạng trở lại rồi mới khởi chạy lại.",
+  "Night mode needs a start and an end time that differ.": "Chế độ ban đêm cần giờ bắt đầu và kết thúc khác nhau.",
+  "Night mode is on: clients muted and out of the way.": "Đã bật chế độ ban đêm: client bị tắt tiếng và cất đi.",
+  "{game} went over {count} players.": "{game} đã vượt {count} người chơi.",
+  "{game} went under {count} players.": "{game} đã xuống dưới {count} người chơi."
 }

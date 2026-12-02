@@ -5450,6 +5450,12 @@ pub(crate) fn set_settings(app: &AppHandle, s: &App, patch: SettingsPatch) -> Re
     if let Some(on) = patch.color_frames {
         v.color_frames = on;
     }
+    if let Some(n) = patch.night {
+        if n.from_min >= 24 * 60 || n.to_min >= 24 * 60 || n.from_min == n.to_min {
+            return Err(AppError::Invalid(tr!("Night mode needs a start and an end time that differ.")));
+        }
+        v.night = n;
+    }
     if let Some(m) = patch.close_idle_min {
         if m > 240 {
             return Err(AppError::Invalid(tr!("Stuck clients close after 1 to 240 minutes, or never (0).")));

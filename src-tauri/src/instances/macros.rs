@@ -99,13 +99,17 @@ pub fn checked(m: Macro, fresh: impl FnOnce() -> String) -> Result<Macro> {
     if (m.steps.is_empty() && !alert_only) || m.steps.len() > MAX_STEPS {
         return Err(AppError::Invalid(tr!("A macro has 1 to {n} steps.", n = MAX_STEPS)));
     }
-    for step in &m.steps {
+    for (i, step) in m.steps.iter().enumerate() {
         let ok = match step {
             MacroStep::Key { key, hold_ms } => scan_of(key).is_some() && (30..=10_000).contains(hold_ms),
             MacroStep::Text { text } => !text.is_empty() && text.chars().count() <= MAX_TEXT && !text.chars().any(char::is_control),
             MacroStep::Click { x, y, .. } => (0.0..=1.0).contains(x) && (0.0..=1.0).contains(y),
             MacroStep::Wait { ms } => (10..=600_000).contains(ms),
             MacroStep::Press { key, .. } => scan_of(key).is_some(),
+            MacroStep::Repeat { back, times } => (1..=i as u32).contains(back) && (1..=999).contains(times),
+            MacroStep::IfColor { x, y, color, tolerance, skip } => {
+                (0.0..=1.0).contains(x) && (0.0..=1.0).contains(y) && super::triggers::rgb(color).is_some() && *tolerance <= 100 && (1..=50).contains(skip) && i + (*skip as usize) < m.steps.len()
+            }
         };
         if !ok {
             return Err(AppError::Invalid(tr!("Macro {name} has a step that can't run: check its keys, text and numbers.", name = name)));
@@ -279,6 +283,24 @@ fn run(app: &AppHandle, m: &Macro, stop: &AtomicBool) {
     }
 }
 
+/// Steps played in one run at most, loops included (a loop can't run away).
+const MAX_PLAYED: u32 = 100_000;
+
+/// Whether the client's picture shows `color` (within `tolerance` %) at (`x`, `y`) now.
+fn color_at(hwnd: windows::Win32::Foundation::HWND, x: f32, y: f32, color: &str, tolerance: u8) -> bool {
+    let Some(want) = super::triggers::rgb(color) else { return false };
+    super::capture::request(hwnd, 320, false);
+    // A fresh picture: the one asked for, or one from the last moment.
+    for _ in 0..10 {
+        if let Some(shot) = super::capture::last(hwnd, Some(320), false).filter(|s| s.at.elapsed() < Duration::from_millis(800)) {
+            let t = crate::model::ColorTrigger { x, y, color: color.into(), tolerance, cooldown_s: 1, notify: false };
+            return super::triggers::sample(&shot.thumb.rgba, shot.thumb.width, shot.thumb.height, x, y).is_some_and(|seen| super::triggers::matches(seen, want, &t));
+        }
+        sleep(Duration::from_millis(60));
+    }
+    false
+}
+
 /// Brings the client forward, plays the steps, gives the focus back. False when it couldn't come
 /// to the front (nothing was sent).
 fn play(pid: u32, steps: &[MacroStep], stop: &AtomicBool) -> bool {
@@ -297,13 +319,39 @@ fn play(pid: u32, steps: &[MacroStep], stop: &AtomicBool) -> bool {
     }
     // Keys a Press step put down; let go when the steps end, however they end.
     let mut held: Vec<(u16, bool)> = Vec::new();
-    for step in steps {
+    // Loops left at each Repeat step (by index), and a ceiling on steps played in one run.
+    let mut loops: std::collections::HashMap<usize, u32> = std::collections::HashMap::new();
+    let (mut at, mut played) = (0usize, 0u32);
+    while let Some(step) = steps.get(at) {
         // Only into this client: if something else took the front, stop here.
         // SAFETY: reads which window is in front.
-        if stop.load(Ordering::SeqCst) || unsafe { GetForegroundWindow() } != hwnd {
+        if stop.load(Ordering::SeqCst) || unsafe { GetForegroundWindow() } != hwnd || played >= MAX_PLAYED {
             break;
         }
+        played += 1;
+        at += 1;
         match step {
+            MacroStep::Repeat { back, times } => {
+                let left = loops.entry(at - 1).or_insert(*times);
+                if *left > 0 {
+                    *left -= 1;
+                    at = (at - 1).saturating_sub(*back as usize);
+                } else {
+                    // Spent: a loop around this one starts it fresh next time.
+                    loops.remove(&(at - 1));
+                }
+                continue;
+            }
+            MacroStep::IfColor { x, y, color, tolerance, skip } => {
+                if !color_at(hwnd, *x, *y, color, *tolerance) {
+                    at += *skip as usize;
+                }
+                continue;
+            }
+            _ => {}
+        }
+        match step {
+            MacroStep::Repeat { .. } | MacroStep::IfColor { .. } => {}
             MacroStep::Key { key, hold_ms } => {
                 if let Some((scan, ext)) = scan_of(key) {
                     send::key(scan, ext, true);
@@ -446,6 +494,13 @@ mod tests {
         assert!(checked(mac("a", vec![MacroStep::Click { x: 1.2, y: 0.5, right: false }]), || "x".into()).is_err());
         assert!(checked(mac("a", vec![MacroStep::Text { text: "hi\nthere".into() }]), || "x".into()).is_err());
         assert!(checked(Macro { times: 0, ..mac("a", vec![MacroStep::Wait { ms: 50 }]) }, || "x".into()).is_err());
+        // A loop goes back over steps that exist; a branch skips steps that exist.
+        let w = MacroStep::Wait { ms: 50 };
+        assert!(checked(mac("a", vec![w.clone(), MacroStep::Repeat { back: 1, times: 3 }]), || "x".into()).is_ok());
+        assert!(checked(mac("a", vec![w.clone(), MacroStep::Repeat { back: 2, times: 3 }]), || "x".into()).is_err());
+        let branch = |skip| MacroStep::IfColor { x: 0.5, y: 0.5, color: "#ffffff".into(), tolerance: 8, skip };
+        assert!(checked(mac("a", vec![branch(1), w.clone()]), || "x".into()).is_ok());
+        assert!(checked(mac("a", vec![branch(2), w]), || "x".into()).is_err());
     }
 
     #[test]

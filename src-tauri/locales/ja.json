@@ -543,5 +543,9 @@
   "Give the outfit a name.": "コーデに名前を付けてください。",
   "The wardrobe holds {n} outfits. Delete one first.": "ワードローブには {n} 着まで入ります。先にひとつ削除してください。",
   "Internet's back. Bringing the disconnected clients back.": "インターネットが戻りました。切断されたクライアントを戻します。",
-  "Internet's down. The Watcher waits for it to come back before relaunching anything.": "インターネットが切れています。ウォッチャーは戻るまで再起動を待ちます。"
+  "Internet's down. The Watcher waits for it to come back before relaunching anything.": "インターネットが切れています。ウォッチャーは戻るまで再起動を待ちます。",
+  "Night mode needs a start and an end time that differ.": "ナイトモードの開始と終了は別の時刻にしてください。",
+  "Night mode is on: clients muted and out of the way.": "ナイトモードがオン：クライアントをミュートして片付けました。",
+  "{game} went over {count} players.": "{game} が {count} 人を超えました。",
+  "{game} went under {count} players.": "{game} が {count} 人を下回りました。"
 }

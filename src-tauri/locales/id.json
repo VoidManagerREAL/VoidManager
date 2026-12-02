@@ -543,5 +543,9 @@
   "Give the outfit a name.": "Beri nama outfit.",
   "The wardrobe holds {n} outfits. Delete one first.": "Lemari muat {n} outfit. Hapus satu dulu.",
   "Internet's back. Bringing the disconnected clients back.": "Internet sudah kembali. Mengembalikan klien yang terputus.",
-  "Internet's down. The Watcher waits for it to come back before relaunching anything.": "Internet putus. Penjaga menunggu sampai kembali sebelum menjalankan ulang apa pun."
+  "Internet's down. The Watcher waits for it to come back before relaunching anything.": "Internet putus. Penjaga menunggu sampai kembali sebelum menjalankan ulang apa pun.",
+  "Night mode needs a start and an end time that differ.": "Mode malam perlu jam mulai dan selesai yang berbeda.",
+  "Night mode is on: clients muted and out of the way.": "Mode malam aktif: klien dibisukan dan disingkirkan.",
+  "{game} went over {count} players.": "{game} melewati {count} pemain.",
+  "{game} went under {count} players.": "{game} turun di bawah {count} pemain."
 }

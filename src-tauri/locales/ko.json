@@ -543,5 +543,9 @@
   "Give the outfit a name.": "코디 이름을 입력하세요.",
   "The wardrobe holds {n} outfits. Delete one first.": "옷장에는 코디 {n}개까지 들어갑니다. 먼저 하나를 지우세요.",
   "Internet's back. Bringing the disconnected clients back.": "인터넷이 돌아왔습니다. 끊긴 클라이언트를 되돌립니다.",
-  "Internet's down. The Watcher waits for it to come back before relaunching anything.": "인터넷이 끊겼습니다. 감시자가 돌아올 때까지 다시 실행하지 않고 기다립니다."
+  "Internet's down. The Watcher waits for it to come back before relaunching anything.": "인터넷이 끊겼습니다. 감시자가 돌아올 때까지 다시 실행하지 않고 기다립니다.",
+  "Night mode needs a start and an end time that differ.": "야간 모드의 시작과 종료 시간은 달라야 합니다.",
+  "Night mode is on: clients muted and out of the way.": "야간 모드 켜짐: 클라이언트를 음소거하고 치웠습니다.",
+  "{game} went over {count} players.": "{game}의 플레이어가 {count}명을 넘었습니다.",
+  "{game} went under {count} players.": "{game}의 플레이어가 {count}명 아래로 내려갔습니다."
 }

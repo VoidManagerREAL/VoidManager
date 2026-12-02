@@ -381,6 +381,7 @@ pub struct Settings {
     pub hover_focus: bool,
     /// Each client's window border in its account's colour (Windows 11).
     pub color_frames: bool,
+    pub night: Night,
     /// Give each client its own share of the CPU cores (round-robin) unless its limits say.
     pub auto_spread: bool,
     /// Divide the CPU among the clients: each gets a cap that shrinks as more run
@@ -795,6 +796,25 @@ pub enum FlagScope {
 }
 
 /// Anti-AFK: every `interval_min` (1..=19) minutes each client in a game that hasn't opted out
+/// Night mode (`instances::night`): between `from_min` and `to_min` (minutes after local midnight;
+/// it may run past midnight) clients are muted and/or minimized, and put back after.
+#[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(rename_all = "camelCase", default)]
+#[ts(export)]
+pub struct Night {
+    pub enabled: bool,
+    pub from_min: u16,
+    pub to_min: u16,
+    pub mute: bool,
+    pub minimize: bool,
+}
+
+impl Default for Night {
+    fn default() -> Self {
+        Self { enabled: false, from_min: 23 * 60, to_min: 7 * 60, mute: true, minimize: true }
+    }
+}
+
 /// gets a key press (`instances::afk`).
 #[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
 #[serde(rename_all = "camelCase", default)]
@@ -988,6 +1008,7 @@ impl Default for Settings {
             fade_background: 0,
             hover_focus: false,
             color_frames: false,
+            night: Night::default(),
             auto_spread: false,
             fair_cap: false,
             adaptive: Adaptive::default(),
@@ -1125,6 +1146,8 @@ pub struct SettingsPatch {
     pub hover_focus: Option<bool>,
     #[ts(optional)]
     pub color_frames: Option<bool>,
+    #[ts(optional)]
+    pub night: Option<Night>,
     #[ts(optional)]
     pub auto_spread: Option<bool>,
     #[ts(optional)]
@@ -1379,6 +1402,13 @@ pub enum MacroStep {
     /// whatever is still down when the steps end is let go.
     #[serde(rename_all = "camelCase")]
     Press { key: String, down: bool },
+    /// A loop: goes back `back` steps (to the first of them) `times` more times (1..=999), then on.
+    #[serde(rename_all = "camelCase")]
+    Repeat { back: u32, times: u32 },
+    /// A branch: when the pixel at (`x`, `y`) isn't within `tolerance` of `color` (`#rrggbb`),
+    /// the next `skip` steps (1..=50) are left out.
+    #[serde(rename_all = "camelCase")]
+    IfColor { x: f32, y: f32, color: String, tolerance: u8, skip: u32 },
 }
 
 /// The auto clicker (`instances::clicker`): which button, how often, where, and its key.
@@ -1460,6 +1490,9 @@ pub enum RuleWhen {
     Away { minutes: u16 },
     /// The PC went on battery (`battery`) or back to the charger (fires on the change).
     Power { battery: bool },
+    /// A game's player count went over (`above`) or under `count` (fires on the crossing);
+    /// `name` is shown.
+    Players { place_id: i64, name: String, above: bool, count: u32 },
 }
 
 /// What a rule does.

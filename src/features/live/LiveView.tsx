@@ -1,8 +1,9 @@
 import "./live.css";
-import { useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { keyName } from "../macros/steps";
 import { MultiboxCard } from "./MultiboxCard";
 import { SetupPacks } from "../packs/SetupPacks";
+import { left, readTimers, writeTimers, type Timer } from "./timers";
 import { meaningOf } from "../watcher/WatcherPanel";
 import { WatcherPanel } from "../watcher/WatcherPanel";
 import { api, type AccountSummary, type Instance } from "../../api";
@@ -16,6 +17,7 @@ import { Icon } from "../../ui/Icon";
 import { Popover, useAnchor } from "../../ui/Popover";
 import { toast, toastError } from "../../ui/Toast";
 import { clientName } from "../dashboard/ClientCard";
+import { accountName } from "../accounts/shared";
 import { useThumbnail } from "../dashboard/useThumbnail";
 import type { PreviewFps } from "../dashboard/previewFps";
 import { readStored, writeStored } from "../../ui/stored";
@@ -37,6 +39,31 @@ export function LiveView() {
   const [picked, setPicked] = useState<Set<number>>(new Set());
   const [size, setSizeState] = useState<Size>(() => SIZES.find((s) => s === readStored(SIZE_KEY)) ?? "m");
   const [spot, setSpot] = useState<string | null>(null);
+  // Timers over clients: one countdown per account; a second's tick only while one runs.
+  const [timers, setTimersState] = useState(readTimers);
+  const [now, setNow] = useState(Date.now());
+  const setTimers = (t: Record<number, Timer>) => {
+    writeTimers(t);
+    setTimersState(t);
+  };
+  const anyTimer = Object.keys(timers).length > 0;
+  useEffect(() => {
+    if (!anyTimer) return;
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [anyTimer]);
+  useEffect(() => {
+    const done = Object.entries(timers).filter(([, t]) => t.endsAt <= now);
+    if (!done.length) return;
+    const next = { ...timers };
+    for (const [id, tm] of done) {
+      const a = accounts.find((x) => x.id === Number(id));
+      const who = a ? accountName(a) : "?";
+      toast(t("live.timerDone", { label: tm.label || t("live.timer"), name: who }), "ok", true);
+      delete next[Number(id)];
+    }
+    setTimers(next);
+  }, [now]); // eslint-disable-line react-hooks/exhaustive-deps
   // Spotlight: one client in front, the others out of the way; ending it puts the tiles back.
   const spotlight = async (id: string) => {
     for (const o of instances) if (o.id !== id) await api.instanceShow(o.id, "minimize").catch(() => {});
@@ -107,6 +134,13 @@ export function LiveView() {
               rate={rate}
               main={layout === "main"}
               onSpot={() => void spotlight(i.id)}
+              timer={timers[i.accountId] ? left(timers[i.accountId]!.endsAt - now) : null}
+              onTimer={(tm) => {
+                const next = { ...timers };
+                if (tm) next[i.accountId] = tm;
+                else delete next[i.accountId];
+                setTimers(next);
+              }}
               picked={picked.has(i.accountId)}
               onPick={(on) =>
                 setPicked((p) => {
@@ -161,7 +195,18 @@ function Broadcast({ accounts, picked }: { accounts: number[]; picked: number })
   );
 }
 
-function LiveTile({ inst: i, n, account, rate, main, picked, onPick, onSpot }: { inst: Instance; n: number; account: AccountSummary | undefined; rate: Rate; main: boolean; picked: boolean; onPick: (on: boolean) => void; onSpot: () => void }) {
+function LiveTile({ inst: i, n, account, rate, main, picked, onPick, onSpot, timer, onTimer }: {
+  inst: Instance;
+  n: number;
+  account: AccountSummary | undefined;
+  rate: Rate;
+  main: boolean;
+  picked: boolean;
+  onPick: (on: boolean) => void;
+  onSpot: () => void;
+  timer: string | null;
+  onTimer: (t: Timer | null) => void;
+}) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const covered = useRef(false);
   const { status, painted } = useThumbnail(i.id, canvas, rate, covered);
@@ -174,6 +219,7 @@ function LiveTile({ inst: i, n, account, rate, main, picked, onPick, onSpot }: {
         <canvas ref={canvas} />
         {i.state === "disconnected" ? <span className="live-note live-note-alert">{i.note ? meaningOf({ kind: "disconnect", reason: i.note }) : t("live.disconnected")}</span> : note && <span className="live-note">{note}</span>}
         <span className="live-n" aria-hidden="true">{n}</span>
+        {timer && <span className="live-timer">{timer}</span>}
       </button>
       <div className="live-foot">
         <span className="live-led" aria-hidden="true" />
@@ -181,6 +227,7 @@ function LiveTile({ inst: i, n, account, rate, main, picked, onPick, onSpot }: {
         <span className="flex items-center ms-auto">
           <IconButton icon={picked ? "check" : "send"} size="sm" aria-pressed={picked} label={t("live.castPick", { name })} onClick={() => onPick(!picked)} />
           <VolumeButton id={i.id} name={name} />
+          <TimerButton id={i.id} name={name} on={!!timer} onTimer={onTimer} />
           <IconButton icon="target" size="sm" label={t("live.spotlight", { name })} onClick={onSpot} />
           <IconButton icon="camera" size="sm" label={t("live.snap", { name })} onClick={() => void api.instancesScreenshot([i.id]).catch(toastError)} />
           <IconButton icon="external" size="sm" label={t("live.pip", { name })} onClick={() => void api.pipOpen(i.id).catch(toastError)} />
@@ -222,6 +269,49 @@ function VolumeButton({ id, name }: { id: string; name: string }) {
             </>
           )}
         </div>
+      </Popover>
+    </>
+  );
+}
+
+/** A countdown over the client: minutes and an optional label; ends with a lasting toast. */
+function TimerButton({ id, name, on, onTimer }: { id: string; name: string; on: boolean; onTimer: (t: Timer | null) => void }) {
+  const anchor = useAnchor();
+  const pop = `tmr-${id.replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  const [min, setMin] = useState(5);
+  const [label, setLabel] = useState("");
+  const close = () => document.getElementById(pop)?.hidePopover();
+  return (
+    <>
+      <IconButton icon="clock" size="sm" popoverTarget={pop} style={anchor.style} label={t("live.timerFor", { name })} aria-pressed={on} />
+      <Popover id={pop} anchor={anchor.name} placement="above-center" role="dialog" label={t("live.timerFor", { name })}>
+        <form
+          className="live-timer-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            onTimer({ endsAt: Date.now() + min * 60_000, label: label.trim() });
+            close();
+          }}
+        >
+          <Input value={label} maxLength={30} placeholder={t("live.timerLabel")} aria-label={t("live.timerLabel")} onChange={(e) => setLabel(e.target.value)} />
+          <div className="flex items-center gap-2">
+            <Input type="number" min={1} max={720} value={min} aria-label={t("live.timerMinutes")} className="w-20" onChange={(e) => setMin(Math.max(1, Math.min(720, Math.round(Number(e.target.value) || 1))))} />
+            <span className="text-[12px] text-fg-2 flex-1">{t("live.timerMinutes")}</span>
+            {on && (
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => {
+                  onTimer(null);
+                  close();
+                }}
+              >
+                {t("live.timerStop")}
+              </Button>
+            )}
+            <Button size="sm" variant="primary" type="submit">{t("live.timerStart")}</Button>
+          </div>
+        </form>
       </Popover>
     </>
   );

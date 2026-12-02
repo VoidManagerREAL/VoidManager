@@ -555,5 +555,9 @@
   "Give the outfit a name.": "Donne un nom à la tenue.",
   "The wardrobe holds {n} outfits. Delete one first.": "La garde-robe contient {n} tenues. Supprimes-en une d'abord.",
   "Internet's back. Bringing the disconnected clients back.": "Internet est revenu. Les clients déconnectés reviennent.",
-  "Internet's down. The Watcher waits for it to come back before relaunching anything.": "Internet est coupé. Le gardien attend son retour avant de relancer quoi que ce soit."
+  "Internet's down. The Watcher waits for it to come back before relaunching anything.": "Internet est coupé. Le gardien attend son retour avant de relancer quoi que ce soit.",
+  "Night mode needs a start and an end time that differ.": "Le mode nuit a besoin d'une heure de début et de fin différentes.",
+  "Night mode is on: clients muted and out of the way.": "Mode nuit actif : clients muets et hors du chemin.",
+  "{game} went over {count} players.": "{game} a dépassé {count} joueurs.",
+  "{game} went under {count} players.": "{game} est passé sous {count} joueurs."
 }

@@ -567,5 +567,9 @@
   "Give the outfit a name.": "Daj odjeći naziv.",
   "The wardrobe holds {n} outfits. Delete one first.": "Garderoba prima {n} odjeća. Prvo obriši jednu.",
   "Internet's back. Bringing the disconnected clients back.": "Internet je vraćen. Vraćam isključene klijente.",
-  "Internet's down. The Watcher waits for it to come back before relaunching anything.": "Interneta nema. Čuvar čeka da se vrati prije nego što išta ponovo pokrene."
+  "Internet's down. The Watcher waits for it to come back before relaunching anything.": "Interneta nema. Čuvar čeka da se vrati prije nego što išta ponovo pokrene.",
+  "Night mode needs a start and an end time that differ.": "Noćni način treba različito vrijeme početka i kraja.",
+  "Night mode is on: clients muted and out of the way.": "Noćni način je uključen: klijenti utišani i sklonjeni.",
+  "{game} went over {count} players.": "{game} je prešla {count} igrača.",
+  "{game} went under {count} players.": "{game} je pala ispod {count} igrača."
 }

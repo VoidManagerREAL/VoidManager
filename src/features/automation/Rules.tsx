@@ -19,6 +19,7 @@ const WHENS: Record<RuleWhen["kind"], Key> = {
   groupShout: "rules.when.groupShout",
   away: "rules.when.away",
   power: "rules.when.power",
+  players: "rules.when.players",
 };
 const THENS: Record<RuleThen["kind"], Key> = {
   notify: "rules.then.notify",
@@ -62,6 +63,8 @@ function whenOf(kind: RuleWhen["kind"], was: RuleWhen): RuleWhen {
       return { kind, minutes: AWAY.includes(minutes) ? minutes : 10 };
     case "power":
       return { kind, battery: true };
+    case "players":
+      return { kind, placeId: 0, name: "", above: false, count: 10 };
   }
 }
 
@@ -143,7 +146,7 @@ function RuleRow({ r, list, favourites, onChange, onRemove }: { r: Rule; list: R
   const num = (n: number[], v: number, label: string, set: (v: number) => void) => (
     <Select<string> aria-label={label} value={String(v)} onChange={(x) => set(Number(x))} options={[...new Set([...n, v])].sort((a, b) => a - b).map((x) => ({ value: String(x), label: String(x) }))} />
   );
-  const noShout = w.kind === "groupShout" && w.groupId <= 0;
+  const noShout = (w.kind === "groupShout" && w.groupId <= 0) || (w.kind === "players" && w.placeId <= 0);
   const noFav = r.then.kind === "launchFavourite" && !favourites.some((f) => r.then.kind === "launchFavourite" && f.id === r.then.favouriteId);
   return (
     <li className={`auto-row ${r.enabled ? "" : "auto-off"}`}>
@@ -183,6 +186,7 @@ function RuleRow({ r, list, favourites, onChange, onRemove }: { r: Rule; list: R
               ]}
             />
           )}
+          {w.kind === "players" && <PlayersGame w={w} onChange={(when) => onChange({ when })} />}
           {w.kind === "groupShout" && <ShoutGroup w={w} onPick={(groupId, name) => onChange({ when: { kind: "groupShout", groupId, name } })} />}
         </div>
         <IconButton icon="trash" size="sm" label={t("rules.remove")} className="ms-auto" onClick={onRemove} />
@@ -370,5 +374,55 @@ function RunProgram({ r, path, approved, onPath }: { r: Rule; path: string; appr
       )}
       {path && approved && <span className="meta">{t("rules.approvedTag")}</span>}
     </span>
+  );
+}
+
+/** A player-count rule: the game (by its link or place id), over or under, and the count. */
+function PlayersGame({ w, onChange }: { w: Extract<RuleWhen, { kind: "players" }>; onChange: (w: RuleWhen) => void }) {
+  const [text, setText] = useState(w.placeId ? String(w.placeId) : "");
+  const [busy, setBusy] = useState(false);
+  const pick = async () => {
+    const id = Number(/(\d{3,})/.exec(text)?.[1] ?? 0);
+    if (!id) return;
+    setBusy(true);
+    try {
+      const g = await api.gameInfo(id);
+      onChange({ ...w, placeId: id, name: g.name });
+    } catch (e) {
+      toastError(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <>
+      {w.placeId > 0 ? (
+        <button type="button" className="tag" onClick={() => onChange({ ...w, placeId: 0, name: "" })} title={t("rules.playersChange")}>
+          {w.name || w.placeId}
+        </button>
+      ) : (
+        <form
+          className="flex gap-1.5"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void pick();
+          }}
+        >
+          <Input value={text} placeholder={t("rules.playersGame")} aria-label={t("rules.playersGame")} className="w-48" onChange={(e) => setText(e.target.value)} />
+          <Button size="sm" type="submit" busy={busy} disabled={!/\d{3,}/.test(text)}>{t("rules.playersPick")}</Button>
+        </form>
+      )}
+      <Select<string>
+        aria-label={t("rules.when.players")}
+        value={w.above ? "over" : "under"}
+        onChange={(v) => onChange({ ...w, above: v === "over" })}
+        options={[
+          { value: "under", label: t("rules.playersUnder") },
+          { value: "over", label: t("rules.playersOver") },
+        ]}
+      />
+      <Input type="number" min={1} max={50000000} value={w.count} aria-label={t("rules.playersCount")} className="w-24" onChange={(e) => onChange({ ...w, count: Math.max(1, Math.round(Number(e.target.value) || 1)) })} />
+      <span className="text-[13px] text-fg-2">{t("rules.playersCount")}</span>
+    </>
   );
 }

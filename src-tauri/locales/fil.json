@@ -555,5 +555,9 @@
   "Give the outfit a name.": "Bigyan ng pangalan ang outfit.",
   "The wardrobe holds {n} outfits. Delete one first.": "{n} outfit lang ang kasya sa wardrobe. Burahin muna ang isa.",
   "Internet's back. Bringing the disconnected clients back.": "Bumalik na ang internet. Ibinabalik ang mga nadiskonektang client.",
-  "Internet's down. The Watcher waits for it to come back before relaunching anything.": "Walang internet. Hihintayin ng Watcher na bumalik ito bago mag-relaunch ng kahit ano."
+  "Internet's down. The Watcher waits for it to come back before relaunching anything.": "Walang internet. Hihintayin ng Watcher na bumalik ito bago mag-relaunch ng kahit ano.",
+  "Night mode needs a start and an end time that differ.": "Kailangan ng night mode ng magkaibang oras ng simula at tapos.",
+  "Night mode is on: clients muted and out of the way.": "Naka-on ang night mode: naka-mute at nakatabi ang mga client.",
+  "{game} went over {count} players.": "Lumampas ang {game} sa {count} player.",
+  "{game} went under {count} players.": "Bumaba ang {game} sa {count} player."
 }

@@ -567,5 +567,9 @@
   "Give the outfit a name.": "Назовите образ.",
   "The wardrobe holds {n} outfits. Delete one first.": "В гардеробе помещается {n} образов. Сначала удалите один.",
   "Internet's back. Bringing the disconnected clients back.": "Интернет вернулся. Возвращаем отключённые клиенты.",
-  "Internet's down. The Watcher waits for it to come back before relaunching anything.": "Интернет пропал. Страж ждёт его возвращения, прежде чем что-то перезапускать."
+  "Internet's down. The Watcher waits for it to come back before relaunching anything.": "Интернет пропал. Страж ждёт его возвращения, прежде чем что-то перезапускать.",
+  "Night mode needs a start and an end time that differ.": "Для ночного режима нужны разные время начала и конца.",
+  "Night mode is on: clients muted and out of the way.": "Ночной режим включён: клиенты без звука и убраны.",
+  "{game} went over {count} players.": "В {game} больше {count} игроков.",
+  "{game} went under {count} players.": "В {game} меньше {count} игроков."
 }

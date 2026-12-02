@@ -543,5 +543,9 @@
   "Give the outfit a name.": "ตั้งชื่อชุด",
   "The wardrobe holds {n} outfits. Delete one first.": "ตู้เสื้อผ้าเก็บได้ {n} ชุด ลบหนึ่งชุดก่อน",
   "Internet's back. Bringing the disconnected clients back.": "อินเทอร์เน็ตกลับมาแล้ว กำลังพาไคลเอนต์ที่หลุดกลับมา",
-  "Internet's down. The Watcher waits for it to come back before relaunching anything.": "อินเทอร์เน็ตหลุด ผู้เฝ้าระวังจะรอให้กลับมาก่อนเปิดอะไรใหม่"
+  "Internet's down. The Watcher waits for it to come back before relaunching anything.": "อินเทอร์เน็ตหลุด ผู้เฝ้าระวังจะรอให้กลับมาก่อนเปิดอะไรใหม่",
+  "Night mode needs a start and an end time that differ.": "โหมดกลางคืนต้องมีเวลาเริ่มและเวลาสิ้นสุดที่ต่างกัน",
+  "Night mode is on: clients muted and out of the way.": "เปิดโหมดกลางคืน: ปิดเสียงและเก็บไคลเอนต์แล้ว",
+  "{game} went over {count} players.": "{game} มีผู้เล่นเกิน {count} คน",
+  "{game} went under {count} players.": "{game} มีผู้เล่นต่ำกว่า {count} คน"
 }

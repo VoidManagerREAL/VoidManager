@@ -49,6 +49,10 @@ pub fn checked_rules(mut list: Vec<Rule>, before: &[Rule]) -> Result<Vec<Rule>> 
                 *name = name.trim().chars().take(MAX_NAME).collect();
                 *group_id > 0
             }
+            RuleWhen::Players { place_id, name, count, .. } => {
+                *name = name.trim().chars().take(MAX_NAME).collect();
+                *place_id > 0 && (1..=50_000_000).contains(count)
+            }
         };
         if !ok {
             return Err(AppError::Invalid(tr!("Rule {n} has a number out of range.", n = i + 1)));
@@ -128,7 +132,7 @@ pub fn wants(r: &Rule, now: &Now) -> bool {
         RuleWhen::Disconnects { count, minutes } => recent(*minutes, &[CrashKind::Disconnect]) >= usize::from(*count),
         RuleWhen::FewerClients { count } => now.live < usize::from(*count),
         // Fired on a change, by `Rules::edges`.
-        RuleWhen::GroupShout { .. } | RuleWhen::Away { .. } | RuleWhen::Power { .. } => false,
+        RuleWhen::GroupShout { .. } | RuleWhen::Away { .. } | RuleWhen::Power { .. } | RuleWhen::Players { .. } => false,
     }
 }
 
@@ -154,6 +158,8 @@ fn why(r: &Rule) -> String {
         RuleWhen::Away { minutes } => tr!("A rule fired: no input on this PC for {minutes} minutes.", minutes = minutes),
         RuleWhen::Power { battery: true } => tr!("A rule fired: the PC is on battery."),
         RuleWhen::Power { battery: false } => tr!("A rule fired: the PC is plugged in."),
+        RuleWhen::Players { name, above: true, count, .. } => tr!("{game} went over {count} players.", game = name, count = count),
+        RuleWhen::Players { name, above: false, count, .. } => tr!("{game} went under {count} players.", game = name, count = count),
     }
 }
 
@@ -164,6 +170,10 @@ pub struct Rules {
     asked: Option<Instant>,
     /// Rule id → its state at the last tick, for the rules that fire on a change.
     edges: HashMap<String, bool>,
+    /// Player-count rules: place → universe, rule id → whether it was past its count, and when read.
+    universes: HashMap<i64, i64>,
+    counts: HashMap<String, bool>,
+    counted: Option<Instant>,
 }
 
 impl Rules {
@@ -186,6 +196,44 @@ impl Rules {
         }
         self.edges(app, &v.rules, now.local).await;
         self.shouts(app, &v.rules).await;
+        self.players(app, &v.rules).await;
+    }
+
+    /// Reads the watched games' player counts (every `SHOUT_EVERY`) and fires the rules whose
+    /// count was just crossed. The first read only learns where it stands.
+    async fn players(&mut self, app: &AppHandle, rules: &[Rule]) {
+        if self.counted.is_some_and(|t| t.elapsed() < SHOUT_EVERY) {
+            return;
+        }
+        let local = crate::automation::local_now();
+        let watched: Vec<&Rule> = rules.iter().filter(|r| r.enabled && in_window(r, local) && matches!(r.when, RuleWhen::Players { .. })).collect();
+        if watched.is_empty() {
+            self.counts.clear();
+            return;
+        }
+        self.counted = Some(Instant::now());
+        let s = app.state::<App>();
+        for r in watched {
+            let RuleWhen::Players { place_id, above, count, .. } = r.when else { continue };
+            let universe = match self.universes.get(&place_id) {
+                Some(&u) => u,
+                None => match s.api.place_universe(place_id).await {
+                    Ok(Some(u)) => {
+                        self.universes.insert(place_id, u);
+                        u
+                    }
+                    _ => continue,
+                },
+            };
+            let Ok(games) = s.api.games(&[universe]).await else { continue };
+            let Some(g) = games.first() else { continue };
+            let past = if above { g.playing > i64::from(count) } else { g.playing < i64::from(count) };
+            let before = self.counts.insert(r.id.clone(), past);
+            if past && before == Some(false) {
+                fire(app, r, format!("{} ({})", why(r), g.playing), true).await;
+            }
+        }
+        self.counts.retain(|id, _| rules.iter().any(|r| &r.id == id));
     }
 
     /// Fires the rules that fire on a change (away, power) whose state just turned on. The first

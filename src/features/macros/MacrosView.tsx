@@ -451,6 +451,27 @@ function StepFields({ s, onChange }: { s: MacroStep; onChange: (s: MacroStep) =>
           <Num label={t("macros.waitMs")} value={s.ms} min={10} max={600000} unit="ms" onChange={(ms) => onChange({ ...s, ms })} />
         </>
       );
+    case "repeat":
+      return (
+        <>
+          {kind}
+          <span className="text-[13px] text-fg-2">{t("macros.repeatBack")}</span>
+          <Num label={t("macros.repeatBack")} value={s.back} min={1} max={MAX_STEPS} unit={t("macros.repeatSteps")} onChange={(back) => onChange({ ...s, back })} />
+          <Num label={t("macros.repeatTimes")} value={s.times} min={1} max={999} unit="×" onChange={(times) => onChange({ ...s, times })} />
+        </>
+      );
+    case "ifColor":
+      return (
+        <>
+          {kind}
+          <Num label={t("macros.x")} value={Math.round(s.x * 100)} min={0} max={100} unit="%" onChange={(x) => onChange({ ...s, x: x / 100 })} />
+          <Num label={t("macros.y")} value={Math.round(s.y * 100)} min={0} max={100} unit="%" onChange={(y) => onChange({ ...s, y: y / 100 })} />
+          <input type="color" className="macro-colour" aria-label={t("macros.triggerColour")} value={s.color} onChange={(e) => onChange({ ...s, color: e.target.value })} />
+          <Num label={t("macros.triggerTolerance")} value={s.tolerance} min={0} max={100} unit="%" onChange={(tolerance) => onChange({ ...s, tolerance })} />
+          <span className="text-[13px] text-fg-2">{t("macros.ifSkip")}</span>
+          <Num label={t("macros.ifSkip")} value={s.skip} min={1} max={50} unit={t("macros.repeatSteps")} onChange={(skip) => onChange({ ...s, skip })} />
+        </>
+      );
   }
 }
 

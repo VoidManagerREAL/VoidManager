@@ -3,4 +3,4 @@
 /**
  * What sets a rule off.
  */
-export type RuleWhen = { "kind": "crashes", count: number, minutes: number, } | { "kind": "disconnects", count: number, minutes: number, } | { "kind": "fewerClients", count: number, } | { "kind": "groupShout", groupId: number, name: string, } | { "kind": "away", minutes: number, } | { "kind": "power", battery: boolean, };
+export type RuleWhen = { "kind": "crashes", count: number, minutes: number, } | { "kind": "disconnects", count: number, minutes: number, } | { "kind": "fewerClients", count: number, } | { "kind": "groupShout", groupId: number, name: string, } | { "kind": "away", minutes: number, } | { "kind": "power", battery: boolean, } | { "kind": "players", placeId: number, name: string, above: boolean, count: number, };

@@ -3,4 +3,4 @@
 /**
  * One step of a macro.
  */
-export type MacroStep = { "kind": "key", key: string, holdMs: number, } | { "kind": "text", text: string, } | { "kind": "click", x: number, y: number, right: boolean, } | { "kind": "wait", ms: number, } | { "kind": "press", key: string, down: boolean, };
+export type MacroStep = { "kind": "key", key: string, holdMs: number, } | { "kind": "text", text: string, } | { "kind": "click", x: number, y: number, right: boolean, } | { "kind": "wait", ms: number, } | { "kind": "press", key: string, down: boolean, } | { "kind": "repeat", back: number, times: number, } | { "kind": "ifColor", x: number, y: number, color: string, tolerance: number, skip: number, };

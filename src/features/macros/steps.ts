@@ -11,6 +11,8 @@ export const STARTERS: { [K in StepKind]: () => Extract<MacroStep, { kind: K }> 
   click: () => ({ kind: "click", x: 0.5, y: 0.5, right: false }),
   wait: () => ({ kind: "wait", ms: 1000 }),
   press: () => ({ kind: "press", key: "W", down: true }),
+  repeat: () => ({ kind: "repeat", back: 1, times: 3 }),
+  ifColor: () => ({ kind: "ifColor", x: 0.5, y: 0.5, color: "#ffffff", tolerance: 8, skip: 1 }),
 };
 
 /** The most steps a macro has (`macros::MAX_STEPS`). */

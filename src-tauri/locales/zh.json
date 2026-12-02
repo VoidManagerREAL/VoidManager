@@ -543,5 +543,9 @@
   "Give the outfit a name.": "请给装扮起个名字。",
   "The wardrobe holds {n} outfits. Delete one first.": "衣橱最多放 {n} 套装扮。请先删除一套。",
   "Internet's back. Bringing the disconnected clients back.": "网络已恢复。正在让掉线的客户端回来。",
-  "Internet's down. The Watcher waits for it to come back before relaunching anything.": "网络已断开。守卫会等网络恢复后再重新启动。"
+  "Internet's down. The Watcher waits for it to come back before relaunching anything.": "网络已断开。守卫会等网络恢复后再重新启动。",
+  "Night mode needs a start and an end time that differ.": "夜间模式的开始和结束时间不能相同。",
+  "Night mode is on: clients muted and out of the way.": "夜间模式已开启：客户端已静音并移开。",
+  "{game} went over {count} players.": "{game} 超过了 {count} 人。",
+  "{game} went under {count} players.": "{game} 低于 {count} 人。"
 }

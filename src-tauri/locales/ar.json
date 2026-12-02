@@ -603,5 +603,9 @@
   "Give the outfit a name.": "أعطِ الزي اسمًا.",
   "The wardrobe holds {n} outfits. Delete one first.": "تتّسع الخزانة لـ {n} زيًا. احذف واحدًا أولًا.",
   "Internet's back. Bringing the disconnected clients back.": "عاد الإنترنت. جارٍ إعادة العملاء المنقطعين.",
-  "Internet's down. The Watcher waits for it to come back before relaunching anything.": "انقطع الإنترنت. ينتظر الحارس عودته قبل إعادة تشغيل أي شيء."
+  "Internet's down. The Watcher waits for it to come back before relaunching anything.": "انقطع الإنترنت. ينتظر الحارس عودته قبل إعادة تشغيل أي شيء.",
+  "Night mode needs a start and an end time that differ.": "يحتاج الوضع الليلي إلى وقتي بدء وانتهاء مختلفين.",
+  "Night mode is on: clients muted and out of the way.": "الوضع الليلي يعمل: العملاء مكتومة وبعيدة عن الطريق.",
+  "{game} went over {count} players.": "تجاوز عدد لاعبي {game} ‏{count}.",
+  "{game} went under {count} players.": "انخفض عدد لاعبي {game} عن {count}."
 }

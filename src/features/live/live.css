@@ -217,3 +217,23 @@
   padding-top: 0.7rem;
   border-top: 1px solid var(--line);
 }
+
+.live-timer {
+  position: absolute;
+  top: 8px;
+  inset-inline-end: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+  background: color-mix(in oklab, var(--accent) 70%, #000 30%);
+  box-shadow: 0 0 12px color-mix(in oklab, var(--accent) 60%, transparent);
+}
+.live-timer-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.7rem;
+  min-width: 15rem;
+}

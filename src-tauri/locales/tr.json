@@ -555,5 +555,9 @@
   "Give the outfit a name.": "Kıyafete bir ad ver.",
   "The wardrobe holds {n} outfits. Delete one first.": "Gardırop {n} kıyafet alır. Önce birini sil.",
   "Internet's back. Bringing the disconnected clients back.": "İnternet geri geldi. Kopan istemciler geri getiriliyor.",
-  "Internet's down. The Watcher waits for it to come back before relaunching anything.": "İnternet gitti. Bekçi hiçbir şeyi yeniden başlatmadan önce geri gelmesini bekliyor."
+  "Internet's down. The Watcher waits for it to come back before relaunching anything.": "İnternet gitti. Bekçi hiçbir şeyi yeniden başlatmadan önce geri gelmesini bekliyor.",
+  "Night mode needs a start and an end time that differ.": "Gece modu için başlangıç ve bitiş saatleri farklı olmalı.",
+  "Night mode is on: clients muted and out of the way.": "Gece modu açık: istemciler sessiz ve yoldan çekildi.",
+  "{game} went over {count} players.": "{game} {count} oyuncunun üstüne çıktı.",
+  "{game} went under {count} players.": "{game} {count} oyuncunun altına düştü."
 }

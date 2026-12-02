@@ -630,6 +630,7 @@ fn init(app: &TauriApp, data_dir: &Path, moved_from: Option<&Path>) -> std::resu
     instances::afk::spawn(app.handle().clone());
     instances::triggers::spawn(app.handle().clone());
     instances::focus::spawn(app.handle().clone());
+    instances::night::spawn(app.handle().clone());
     instances::titles::spawn(app.handle().clone());
     session::spawn(app.handle().clone());
     network::spawn(app.handle().clone());

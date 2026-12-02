@@ -87,7 +87,7 @@ let settings: Settings = {
   theme: "dark", accent: "#7e4dff", look: { base: "dark", colors: {} }, corners: 100, backgroundDim: 60, backgroundMotion: "focused", density: "detailed", autoLockMinutes: 15, lockOnSessionLock: true, clipboardClearSeconds: 30, cacheMinutes: 10,
   multiInstance: true, protectSharedLogin: true, launchDelayMs: 6000, launchLoadLimit: 0, localApiPort: 0, closeGapS: 0, autoRejoin: true, autoRestartOnCrash: true,
   breakerMax: 3, breakerWindowMin: 10, closeGraceS: 5, launchArgs: "", closeToTray: false,
-  memRestartMb: 0, memThrottle: { mb: 0, cpuCap: 10 }, trimEveryMin: 0, trimAboveMb: 0, soundFollowsFocus: false, fadeBackground: 0, hoverFocus: false, colorFrames: false, autoSpread: false, fairCap: false,
+  memRestartMb: 0, memThrottle: { mb: 0, cpuCap: 10 }, trimEveryMin: 0, trimAboveMb: 0, soundFollowsFocus: false, fadeBackground: 0, hoverFocus: false, colorFrames: false, night: { enabled: false, fromMin: 1380, toMin: 420, mute: true, minimize: true }, autoSpread: false, fairCap: false,
   adaptive: { enabled: false, background: { cpuCap: 25, eco: true, trimEveryMin: null, affinity: null } }, bandwidthKbps: 0,
   antiAfk: { enabled: false, intervalMin: 15 },
   discord: { crash: true, hang: true, memRestart: true, disconnect: true, restart: true, breaker: true, batchDone: true, launch: false, signIn: true, watch: true, throttle: false, update: true, pc: false, statusEveryMin: 0, ping: "", pingLevel: "urgent", pingOn: [] },

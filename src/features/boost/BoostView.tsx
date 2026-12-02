@@ -34,6 +34,7 @@ export function BoostView() {
           {settings && <RamTrimmer s={settings} />}
           {settings && <CpuLimiter s={settings} />}
           <CacheCleaner />
+          {settings && <NightMode s={settings} />}
         </div>
       </div>
     </main>
@@ -274,6 +275,50 @@ function CacheCleaner() {
         </Button>
       </div>
       <p className="meta">{running ? t("boost.cacheRunning") : t("boost.cacheHint")}</p>
+    </section>
+  );
+}
+
+const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+const mins = (v: string) => {
+  const [h, m] = v.split(":").map(Number);
+  return (h ?? 0) * 60 + (m ?? 0);
+};
+
+/** Night mode: quiet hours when every client is muted and out of the way. */
+function NightMode({ s }: { s: Settings }) {
+  const set = useSetSettings();
+  const n = s.night;
+  const save = (p: Partial<Settings["night"]>) => set.mutate({ night: { ...n, ...p } });
+  return (
+    <section className="panel stats-section" aria-labelledby="boost-night">
+      <div className="flex items-center gap-3">
+        <div className="flex flex-col gap-0.5 flex-1 min-w-0">
+          <h2 id="boost-night" className="section-title">{t("boost.night")}</h2>
+          <p className="text-[13px] text-fg-2">{t("boost.nightHint")}</p>
+        </div>
+        <Switch label={t("boost.night")} checked={n.enabled} onChange={(enabled) => save({ enabled })} />
+      </div>
+      {n.enabled && (
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px]">
+          <label className="flex items-center gap-2">
+            {t("boost.nightFrom")}
+            <input type="time" className="field w-28" value={hhmm(n.fromMin)} onChange={(e) => e.target.value && save({ fromMin: mins(e.target.value) })} />
+          </label>
+          <label className="flex items-center gap-2">
+            {t("boost.nightTo")}
+            <input type="time" className="field w-28" value={hhmm(n.toMin)} onChange={(e) => e.target.value && save({ toMin: mins(e.target.value) })} />
+          </label>
+          <label className="flex items-center gap-2">
+            <Switch label={t("boost.nightMute")} checked={n.mute} onChange={(mute) => save({ mute })} />
+            {t("boost.nightMute")}
+          </label>
+          <label className="flex items-center gap-2">
+            <Switch label={t("boost.nightMinimize")} checked={n.minimize} onChange={(minimize) => save({ minimize })} />
+            {t("boost.nightMinimize")}
+          </label>
+        </div>
+      )}
     </section>
   );
 }

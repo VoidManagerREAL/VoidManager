@@ -567,5 +567,9 @@
   "Give the outfit a name.": "Nazwij strój.",
   "The wardrobe holds {n} outfits. Delete one first.": "Garderoba mieści {n} strojów. Najpierw usuń jeden.",
   "Internet's back. Bringing the disconnected clients back.": "Internet wrócił. Przywracam rozłączone klienty.",
-  "Internet's down. The Watcher waits for it to come back before relaunching anything.": "Nie ma internetu. Strażnik czeka na jego powrót, zanim cokolwiek uruchomi ponownie."
+  "Internet's down. The Watcher waits for it to come back before relaunching anything.": "Nie ma internetu. Strażnik czeka na jego powrót, zanim cokolwiek uruchomi ponownie.",
+  "Night mode needs a start and an end time that differ.": "Tryb nocny potrzebuje różnych godzin początku i końca.",
+  "Night mode is on: clients muted and out of the way.": "Tryb nocny włączony: klienty wyciszone i schowane.",
+  "{game} went over {count} players.": "{game} przekroczyła {count} graczy.",
+  "{game} went under {count} players.": "{game} spadła poniżej {count} graczy."
 }
