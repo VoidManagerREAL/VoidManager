@@ -187,14 +187,6 @@ Section "VoidManager" SecMain
   SectionIn RO
   SetOutPath "$INSTDIR"
   File "/oname=VoidManager.exe" "${APPEXE}"
-  ; VoidManager was called VoidManager: an install from then (same folder name before the rename) loses its old
-  ; exe and shortcuts; its data in $LOCALAPPDATA\VoidManager stays and is used.
-  Delete "$LOCALAPPDATA\Programs\VoidManager\VoidManager.exe"
-  Delete "$LOCALAPPDATA\Programs\VoidManager\WebView2Loader.dll"
-  Delete "$LOCALAPPDATA\Programs\VoidManager\uninstall.exe"
-  RMDir "$LOCALAPPDATA\Programs\VoidManager"
-  Delete "$SMPROGRAMS\VoidManager.lnk"
-  Delete "$DESKTOP\VoidManager.lnk"
 !ifdef LOADER
   File "/oname=WebView2Loader.dll" "${LOADER}"
 !endif

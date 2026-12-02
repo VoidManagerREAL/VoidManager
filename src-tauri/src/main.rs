@@ -309,11 +309,21 @@ pub(crate) fn cdp_args() -> Option<String> {
     None
 }
 
+/// What the floating windows (`commands::pip_open`, `overlay_toggle`) may ask.
+const FLOAT_COMMANDS: &[&str] = &["accounts_list", "accounts_headshots", "instances_list", "instances_metrics", "instance_thumbnail", "instance_thumbs", "instance_show"];
+
 /// Only the VoidManager window: pages in Roblox windows are never to reach a command, whatever origin
 /// they manage to appear as.
 fn main_only(handler: impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static) -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
     move |invoke| {
-        if invoke.message.webview_ref().label() != "main" {
+        let label = invoke.message.webview_ref().label().to_owned();
+        // Picture-in-picture and the mini overlay (VoidManager's own pages) may read what they show
+        // and bring a client forward; nothing else.
+        let float = label == "overlay" || label.starts_with("pip-");
+        if float && FLOAT_COMMANDS.contains(&invoke.message.command()) {
+            return handler(invoke);
+        }
+        if label != "main" {
             log::warn!("refused command {} from window {}", invoke.message.command(), invoke.message.webview_ref().label());
             invoke.resolver.reject("not allowed");
             return true;
