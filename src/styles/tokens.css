@@ -1,0 +1,215 @@
+/* VoidManager: a violet-black void, cards a step up, one violet accent with an orchid second. The
+   waves behind the app (ui/WaveField) are the one big moving thing; surfaces step by lightness and
+   hairlines, and only what floats casts a shadow. The violet-to-orchid gradient is for the brand
+   (logo, wordmark, splash, the place marker on the rail). Settings' accent replaces the violet,
+   contrast-checked by theme.ts. Hue is for status, account identity and live data. */
+@layer tokens {
+  :root {
+    color-scheme: dark;
+    /* Ground and surfaces. --ground also paints the window before the UI (src-tauri main.rs). */
+    --ground: #0a0814;
+    --surface-1: #13101f; /* panels, cards */
+    --surface-2: #1b1730; /* fields, tracks, secondary buttons */
+    --surface-3: #252040; /* tags, pressed tracks */
+    --island: #13101f;
+    --island-inset: #252040;
+    --float: #171328; /* menus, dialogs, toasts, sheets */
+    --titlebar: transparent; /* the ground shows through, unless a custom look paints it */
+    --thumb: #2c2650; /* segmented and tab thumbs */
+    --hover: rgb(255 255 255 / 0.05);
+    --press: rgb(255 255 255 / 0.09);
+    --sel: rgb(126 77 255 / 0.12);
+    --pick: rgb(255 255 255 / 0.11);
+    --pick-ring: rgb(255 255 255 / 0.22);
+    --line: rgb(255 255 255 / 0.07); /* hairlines; never the only cue */
+    --edge: #756e98; /* control boundaries: >= 3:1 on ground, cards and the island */
+    /* No lips: controls lie flat and lift a little when pointed at. */
+    --lip: transparent;
+    --lip-h: 0px;
+    /* The ground's dot grid: off in VoidManager's own look (a custom look can bring it back). */
+    --stud: transparent;
+    --stud-gap: 22px;
+    /* Text: 16.8 / 8.7 / 5.6 : 1 on a card. --fg-3 is for meta beside a fuller label, never alone. */
+    --fg: #f4f1ff;
+    --fg-2: #b3accf;
+    --fg-3: #8f88ad;
+    --fg-disabled: #4f4868;
+    --on-fg: #0a0814; /* text on an --fg fill (tooltips, badges); never see-through */
+    /* The accent: VoidManager's violet, and its orchid. Selection, the one primary action, live progress,
+       focus. */
+    --accent: #7e4dff;
+    --accent-2: #c86bff;
+    --on-accent: #ffffff;
+    --accent-text: #b69bff;
+    --accent-ring: transparent; /* a user accent under 3:1 on the island gets an edge */
+    --focus: #c7b4ff;
+    --brand-grad: linear-gradient(90deg, #7e4dff, #c86bff);
+    /* The soft glow under what is picked or primary. */
+    --glow: 0 6px 22px -8px color-mix(in srgb, var(--accent) 70%, transparent);
+    --glow-strong: 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent), 0 10px 30px -8px color-mix(in srgb, var(--accent) 75%, transparent);
+    /* Status: always with a shape and a word. */
+    --ok: #4ade80;
+    --info: #60a5fa;
+    --attention: #ff9a52;
+    --warn: #ffc93c;
+    --err: #ff7373;
+    --tint-pct: 14%;
+    --backdrop: rgb(6 4 14 / 0.68);
+    --scrollbar: rgb(255 255 255 / 0.16);
+
+    /* Shape: rounded, concentric (an inner corner is the outer one less the padding). --round is
+       Settings' corners (src/app/theme.ts): 0 squares every corner, 2 doubles them. --r-pill is
+       what capsules use: soft rectangles here, so they sit with the buttons. */
+    --r-pill: calc(10px * var(--round, 1));
+    --r-xl: calc(18px * var(--round, 1));
+    --r-lg: calc(14px * var(--round, 1));
+    --r-md: calc(10px * var(--round, 1));
+    --r-sm: calc(8px * var(--round, 1));
+    --r-xs: calc(6px * var(--round, 1));
+    /* Control heights: default, dense, row actions, tags. */
+    --h-lg: 40px;
+    --h-md: 34px;
+    --h-sm: 28px;
+    --h-xs: 22px;
+    --titlebar-h: 48px;
+    --island-h: 36px;
+    --island-pad: 3px;
+    --tile: 30px;
+    --tile-child: 28px;
+    --row-h: 56px;
+    --nav-w: 212px;
+    --page-px: 36px;
+    --page-pt: 22px;
+    --page-gap: 24px;
+
+    /* Type. Onest for the interface (latin, cyrillic, vietnamese); Windows' own faces
+       carry the other scripts. Unbounded is the wordmark and page titles. */
+    --font-ui: "Onest Variable", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+    --font-brand: "Unbounded Variable", "Onest Variable", "Segoe UI", sans-serif;
+    --font-code: "Geist Mono Variable", ui-monospace, Consolas, monospace;
+    --fs-micro: 11px;
+    --fs-meta: 12px;
+    --fs-small: 13px;
+    --fs-body: 14px;
+    --fs-section: 16px;
+    --fs-title: 30px;
+    --fs-metric: 30px;
+    --lh-body: 1.5;
+
+    /* Only what floats: each shadow carries its own hairline ring, so floats need no border. */
+    --shadow-island: 0 0 0 1px rgb(255 255 255 / 0.07), 0 8px 24px -8px rgb(0 0 0 / 0.6);
+    --shadow-pop: 0 0 0 1px rgb(255 255 255 / 0.08), 0 18px 44px -12px rgb(0 0 0 / 0.7), 0 0 40px -18px color-mix(in srgb, var(--accent) 40%, transparent);
+    --shadow-dialog: 0 0 0 1px rgb(255 255 255 / 0.08), 0 32px 80px -16px rgb(0 0 0 / 0.75), 0 0 60px -24px color-mix(in srgb, var(--accent) 45%, transparent);
+    --shadow-thumb: 0 1px 2px rgb(0 0 0 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.05);
+
+    /* Motion. Mirrored in src/ui/motion/tokens.ts (a dev check compares them). */
+    --dur-instant: 80ms;
+    --dur-fast: 140ms;
+    --dur-base: 200ms;
+    --dur-slow: 320ms;
+    --dur-exit: 120ms;
+    --dur-dialog-exit: 160ms;
+    --dur-view-in: 460ms;
+    --dur-view-out: 220ms;
+    --dur-move: 220ms;
+    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    --ease-in: cubic-bezier(0.4, 0, 1, 1);
+    --ease-inout: cubic-bezier(0.65, 0, 0.35, 1);
+    /* The landing spring (bounce .34), sampled from its closed form; it lasts --dur-spring. It
+       overshoots about 6% and settles. */
+    --spring: linear(0, 0.051, 0.172, 0.327, 0.489, 0.64, 0.769, 0.873, 0.952, 1.006, 1.039, 1.057, 1.063, 1.061, 1.054, 1.044, 1.034, 1.024, 1.016, 1.009, 1.004, 1, 0.998, 0.997, 0.996, 0.996, 0.997, 0.997, 0.998, 0.998, 0.999, 0.999, 1);
+    /* Bounce .12: for what should settle without a wobble (labels, fills). */
+    --spring-soft: linear(0, 0.048, 0.158, 0.292, 0.427, 0.552, 0.659, 0.747, 0.818, 0.872, 0.913, 0.943, 0.965, 0.979, 0.989, 0.996, 0.999, 1.002, 1.003, 1.003, 1.003, 1.003, 1.002, 1.002, 1.001, 1.001, 1.001, 1.001, 1, 1, 1, 1, 1);
+    --dur-spring: 520ms;
+    --dur-spring-slow: 700ms;
+    --rise-sm: 6px;
+    --rise-md: 14px;
+    --pop-scale: 0.94;
+    /* A menu's first size and corners as it swells out of its trigger. */
+    --drop-scale: 0.85;
+    --drop-radius: 12px;
+    --press-scale: 0.97;
+    --press-deep: 0.94;
+  }
+
+  :root[data-theme="light"] {
+    color-scheme: light;
+    --ground: #f6f4fc;
+    --surface-1: #ffffff;
+    --surface-2: #efecf8;
+    --surface-3: #e4dff3;
+    --island: #ffffff;
+    --island-inset: #efecf8;
+    --float: #ffffff;
+    --thumb: #ffffff;
+    --hover: rgb(11 11 15 / 0.045);
+    --press: rgb(11 11 15 / 0.08);
+    --sel: rgb(106 53 245 / 0.08);
+    --pick: rgb(11 11 15 / 0.07);
+    --pick-ring: rgb(11 11 15 / 0.26);
+    --line: rgb(11 11 15 / 0.09);
+    --edge: #857fa0;
+    --lip: transparent;
+    --stud: transparent;
+    --fg: #120e1f;
+    --fg-2: #4b4566;
+    --fg-3: #6b6585;
+    --fg-disabled: #a3a8b8;
+    --on-fg: #ffffff;
+    --accent: #6a35f5;
+    --accent-2: #b13ee6;
+    --on-accent: #ffffff;
+    --accent-text: #5524e0;
+    --accent-ring: transparent;
+    --focus: #5524e0;
+    --ok: #157f3d;
+    --info: #1d4ed8;
+    --attention: #a6400f;
+    --warn: #845a00;
+    --err: #b42323;
+    --tint-pct: 12%;
+    --backdrop: rgb(11 11 15 / 0.3);
+    --scrollbar: rgb(11 11 15 / 0.2);
+    --glow: 0 6px 20px -10px color-mix(in srgb, var(--accent) 60%, transparent);
+    --shadow-island: 0 0 0 1px rgb(11 11 15 / 0.07), 0 8px 22px -10px rgb(11 11 15 / 0.18);
+    --shadow-pop: 0 0 0 1px rgb(11 11 15 / 0.08), 0 18px 40px -12px rgb(11 11 15 / 0.2);
+    --shadow-dialog: 0 0 0 1px rgb(11 11 15 / 0.08), 0 30px 70px -16px rgb(11 11 15 / 0.28);
+    --shadow-thumb: 0 1px 3px rgb(11 11 15 / 0.14);
+  }
+
+  /* A chosen accent (src/app/theme.ts sets these on <html>, contrast-checked per theme). */
+  :root[data-accent] {
+    --accent: var(--user-accent);
+    --on-accent: var(--user-on-accent);
+    --accent-text: var(--user-accent-text);
+    --focus: var(--user-accent-text);
+    --accent-ring: var(--user-accent-ring, transparent);
+  }
+
+  /* Faces for the scripts Onest doesn't carry, and the line height Thai needs. */
+  :root:lang(ar) {
+    --font-ui: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  }
+  :root:lang(th) {
+    --font-ui: "Onest Variable", "Leelawadee UI", "Segoe UI", system-ui, sans-serif;
+    --lh-body: 1.6;
+  }
+  :root:lang(ja) {
+    --font-ui: "Onest Variable", "Yu Gothic UI", "Meiryo UI", system-ui, sans-serif;
+  }
+  :root:lang(zh) {
+    --font-ui: "Onest Variable", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;
+  }
+  :root:lang(ko) {
+    --font-ui: "Onest Variable", "Malgun Gothic", system-ui, sans-serif;
+  }
+  :root:is(:lang(ja), :lang(zh), :lang(ko), :lang(th)) {
+    --fs-micro: 12px;
+  }
+  @media (max-width: 1100px) {
+    :root {
+      --page-px: 24px;
+      --nav-w: 64px;
+    }
+  }
+}

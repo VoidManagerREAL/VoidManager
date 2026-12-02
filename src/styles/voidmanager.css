@@ -1,0 +1,437 @@
+/* VoidManager's look: flat, rounded controls on a near-black stage. What you can press lifts a pixel
+   and brightens when pointed at and settles when pushed; the primary action and the picked place
+   carry a soft violet glow. Loaded after the component sheets, so these win where they restate a
+   rule. */
+@layer base {
+  body {
+    font-feature-settings: "cv11", "ss01";
+    letter-spacing: -0.006em;
+  }
+  /* The stage: faint violet light from the top left, blue from the top right (and the dot grid,
+     when a look turns it on). */
+  .app {
+    isolation: isolate;
+    background-color: var(--ground);
+    background-image:
+      radial-gradient(70% 55% at 0% 0%, color-mix(in srgb, var(--accent) 13%, transparent), transparent 70%),
+      radial-gradient(55% 45% at 100% 0%, color-mix(in srgb, var(--accent-2) 7%, transparent), transparent 70%),
+      radial-gradient(circle at center, var(--stud) 1.3px, transparent 1.6px);
+    background-size: 100% 100%, 100% 100%, var(--stud-gap) var(--stud-gap);
+    background-attachment: fixed;
+  }
+}
+
+@layer components {
+  /* ---- The waves: one canvas under everything, filling the window. ---- */
+  .wave-field {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  :root[data-bg] .wave-field {
+    display: none;
+  }
+
+  /* ---- Type ---- */
+  .page-title {
+    font-size: var(--fs-title);
+    line-height: 1.1;
+    font-weight: 780;
+    letter-spacing: -0.028em;
+  }
+  .section-title {
+    font-weight: 700;
+    letter-spacing: -0.012em;
+  }
+  /* The name: "Void" in the brand gradient, "Manager" in the text colour. */
+  .wordmark {
+    font-family: var(--font-brand);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .wordmark-accent {
+    background: var(--brand-grad);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    
+  }
+  .logo-mark {
+    flex: none;
+    border-radius: 24%;
+    filter: drop-shadow(0 2px 8px color-mix(in srgb, var(--accent) 45%, transparent));
+  }
+
+  /* ---- Buttons: flat, rounded; they lift on hover and settle when pressed. ---- */
+  .btn {
+    border-radius: var(--r-md);
+    font-weight: 600;
+    box-shadow: inset 0 0 0 1px var(--line);
+    transition:
+      background-color var(--dur-fast) var(--ease-out),
+      color var(--dur-fast) var(--ease-out),
+      box-shadow var(--dur-base) var(--ease-out),
+      translate var(--dur-fast) var(--ease-out),
+      scale var(--dur-instant) var(--ease-out),
+      opacity var(--dur-fast) var(--ease-out);
+  }
+  .btn:hover:not(:disabled, [aria-disabled="true"], .btn-ghost) {
+    translate: 0 -1px;
+    box-shadow:
+      inset 0 0 0 1px var(--pick-ring),
+      0 6px 16px -10px rgb(0 0 0 / 0.8);
+  }
+  .btn:active:not(:disabled, [aria-disabled="true"]) {
+    translate: 0 0;
+    scale: var(--press-scale);
+  }
+  .btn[aria-pressed="true"],
+  .btn[aria-expanded="true"] {
+    box-shadow: inset 0 0 0 1px var(--pick-ring);
+  }
+  .btn:disabled,
+  .btn[aria-disabled="true"] {
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  .btn-primary {
+    font-weight: 700;
+    box-shadow:
+      inset 0 0 0 1px var(--accent-ring),
+      inset 0 1px 0 rgb(255 255 255 / 0.18),
+      var(--glow);
+  }
+  .btn-primary:hover:not(:disabled, [aria-disabled="true"]) {
+    background: color-mix(in oklab, var(--accent) 88%, #fff);
+    box-shadow:
+      inset 0 0 0 1px var(--accent-ring),
+      inset 0 1px 0 rgb(255 255 255 / 0.22),
+      var(--glow-strong, var(--glow));
+  }
+  /* Ghosts are flat: only a wash when pointed at. */
+  .btn-ghost,
+  .btn-ghost:active:not(:disabled, [aria-disabled="true"]) {
+    box-shadow: none;
+    translate: none;
+  }
+  .btn-play {
+    min-height: 56px;
+    border-radius: var(--r-lg);
+    font-size: 17px;
+    font-weight: 780;
+    letter-spacing: -0.012em;
+  }
+  .wc {
+    border-radius: var(--r-sm);
+  }
+  .pick {
+    border-radius: var(--r-lg);
+    transition:
+      background-color var(--dur-fast) var(--ease-out),
+      box-shadow var(--dur-base) var(--ease-out),
+      translate var(--dur-fast) var(--ease-out);
+  }
+  .pick:not([aria-pressed="true"]) {
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  .panel .pick:not([aria-pressed="true"]) {
+    background: var(--surface-2);
+  }
+  .pick:hover:not([aria-pressed="true"], :disabled) {
+    translate: 0 -1px;
+    box-shadow: inset 0 0 0 1px var(--pick-ring);
+  }
+  .pick[aria-pressed="true"] {
+    background: color-mix(in srgb, var(--accent) 11%, var(--surface-2));
+    box-shadow:
+      inset 0 0 0 1.5px var(--accent-text),
+      var(--glow);
+  }
+  .tick {
+    border-radius: var(--r-xs);
+  }
+  .tick-round {
+    border-radius: 50%;
+  }
+
+  /* ---- Segments: the thumb is a lighter plate sliding along a sunken track. ---- */
+  .seg-group {
+    border-radius: var(--r-md);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  .seg {
+    border-radius: var(--r-sm);
+  }
+  .seg-thumb {
+    border-radius: var(--r-sm);
+    background: var(--thumb);
+    box-shadow: var(--shadow-thumb);
+  }
+
+  /* ---- Chips are capsules; tags are small rounded labels. ---- */
+  .chip {
+    border-radius: 999px;
+  }
+  .chip[aria-pressed="true"],
+  .chip[data-on] {
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent);
+    background: color-mix(in srgb, var(--accent) 14%, var(--surface-2));
+  }
+  .tag {
+    border-radius: var(--r-xs);
+  }
+
+  /* ---- Fields: a hairline, and a violet ring with a soft halo when focused. ---- */
+  .field {
+    border-radius: var(--r-md);
+    box-shadow: inset 0 0 0 1px var(--line);
+    transition: box-shadow var(--dur-base) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
+  }
+  .field:hover:not(:focus, :focus-within) {
+    box-shadow: inset 0 0 0 1px var(--pick-ring);
+  }
+  .field:focus,
+  .field:focus-within {
+    box-shadow:
+      inset 0 0 0 1.5px var(--accent-text),
+      0 0 0 4px color-mix(in srgb, var(--accent) 16%, transparent);
+  }
+  .kbd {
+    border-radius: var(--r-xs);
+    box-shadow: inset 0 0 0 1px var(--line), inset 0 -1px 0 rgb(0 0 0 / 0.3);
+  }
+
+  /* ---- Switch: the track lights in the accent when on. ---- */
+  .switch::after {
+    box-shadow: 0 1px 3px rgb(0 0 0 / 0.35);
+  }
+
+  /* ---- Panels: rounded cards with a hairline and a faint top light. ---- */
+  .panel {
+    border-radius: var(--r-xl);
+    box-shadow:
+      inset 0 0 0 1px var(--line),
+      inset 0 1px 0 rgb(255 255 255 / 0.03);
+  }
+
+  /* ---- The island: only live things (a launch, running clients, a notice). Hidden empty. ---- */
+  .island {
+    border-radius: var(--r-lg);
+    height: var(--island-h);
+  }
+  .island:not(:has(.island-capsule)) {
+    visibility: hidden;
+  }
+  .island .island-sep {
+    display: none;
+  }
+  .island-row {
+    gap: 4px;
+  }
+  .island-capsule {
+    border-radius: var(--r-md);
+  }
+  .island-sheet {
+    border-radius: var(--r-xl);
+  }
+
+  /* ---- The rail ---- */
+  .navrail {
+    flex: none;
+    width: var(--nav-w);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-height: 0;
+    padding: 6px 10px 14px;
+    overflow-y: auto;
+    overflow-x: clip;
+    scrollbar-width: none;
+  }
+  .navrail-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .navrail-foot {
+    margin-top: auto;
+    padding-top: 10px;
+  }
+  .navrail-group {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding-top: 10px;
+  }
+  .navrail-slot {
+    display: flex;
+  }
+  .navrail-item {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    width: 100%;
+    height: 38px;
+    padding: 0 10px;
+    border-radius: var(--r-md);
+    color: var(--fg-2);
+    font-weight: 530;
+    text-align: start;
+    white-space: nowrap;
+    transition:
+      color var(--dur-fast) var(--ease-out),
+      background-color var(--dur-fast) var(--ease-out),
+      scale var(--dur-instant) var(--ease-out);
+  }
+  .navrail-item:hover {
+    color: var(--fg);
+    background: var(--hover);
+  }
+  .navrail-item:active {
+    scale: 0.98;
+  }
+  .navrail-item[aria-current="page"] {
+    color: var(--fg);
+    font-weight: 620;
+    background: transparent;
+  }
+  .navrail-item[aria-current="page"] .navrail-icon {
+    color: var(--accent-text);
+  }
+  /* The plate under the place on screen: one element (shared layout) that slides between
+     places, tinted by the accent, with the brand gradient as its marker. */
+  .navrail-brick {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: var(--r-md);
+    background: color-mix(in srgb, var(--accent) 13%, var(--surface-1));
+    box-shadow:
+      inset 0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent),
+      0 8px 24px -14px color-mix(in srgb, var(--accent) 80%, transparent);
+  }
+  .navrail-brick::before {
+    content: "";
+    position: absolute;
+    inset-block: 9px;
+    inset-inline-start: 0;
+    width: 3px;
+    border-radius: 3px;
+    background: linear-gradient(180deg, var(--accent), var(--accent-2));
+  }
+  .navrail-icon {
+    flex: none;
+    transition: color var(--dur-fast) var(--ease-out);
+  }
+  .navrail-label {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .navrail-count {
+    font-size: var(--fs-meta);
+    font-weight: 600;
+    color: var(--fg-3);
+    font-variant-numeric: tabular-nums;
+  }
+  .navrail-badge {
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    display: grid;
+    place-content: center;
+    border-radius: 999px;
+    background: var(--accent);
+    color: var(--on-accent);
+    font-size: var(--fs-micro);
+    font-weight: 700;
+  }
+  .navrail-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 28px;
+    padding: 0 10px;
+    border-radius: var(--r-sm);
+    color: var(--fg-3);
+    font-size: var(--fs-meta);
+    font-weight: 600;
+    text-align: start;
+  }
+  .navrail-head:hover:not(:disabled) {
+    color: var(--fg-2);
+  }
+  .navrail-head:disabled {
+    cursor: default;
+  }
+  .navrail-head:disabled .navrail-chev {
+    visibility: hidden;
+  }
+  .navrail-chev {
+    transition: rotate var(--dur-base) var(--ease-out);
+  }
+  .navrail-head[aria-expanded="false"] .navrail-chev {
+    rotate: -90deg;
+  }
+  :root[dir="rtl"] .navrail-head[aria-expanded="false"] .navrail-chev {
+    rotate: 90deg;
+  }
+  /* Narrow: icons only. The group's heading turns into a hairline. */
+  @media (max-width: 1100px) {
+    .navrail {
+      padding-inline: 8px;
+    }
+    .navrail-item {
+      justify-content: center;
+      padding: 0;
+    }
+    .navrail-label,
+    .navrail-count {
+      display: none;
+    }
+    .navrail-badge {
+      position: absolute;
+      top: 2px;
+      inset-inline-end: 2px;
+      min-width: 14px;
+      height: 14px;
+      padding: 0 3px;
+      font-size: 10px;
+    }
+    .navrail-head {
+      justify-content: center;
+      padding: 0;
+      height: 18px;
+    }
+    .navrail-head-text {
+      display: none;
+    }
+  }
+
+  /* ---- Tables and lists: the picked row is tinted, with the accent at its edge. ---- */
+  .row[data-selected],
+  .row[aria-selected="true"] {
+    background-color: var(--sel);
+    box-shadow: inset 3px 0 0 var(--accent);
+  }
+  :root[dir="rtl"] .row[data-selected],
+  :root[dir="rtl"] .row[aria-selected="true"] {
+    box-shadow: inset -3px 0 0 var(--accent);
+  }
+
+  /* ---- Floats ---- */
+  .menu {
+    border-radius: var(--r-lg);
+  }
+  .menu-item {
+    border-radius: var(--r-sm);
+  }
+}

@@ -1,0 +1,100 @@
+.float-root {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  background: var(--ground);
+  color: var(--fg);
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line));
+  overflow: hidden;
+}
+.float-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 32px;
+  padding: 0 4px 0 10px;
+  background: var(--surface-1);
+  flex: none;
+  user-select: none;
+}
+.float-title {
+  flex: 1;
+  font: 600 12px/1 var(--font-brand);
+  color: var(--fg-2);
+}
+.float-pic {
+  position: relative;
+  flex: 1;
+  padding: 0;
+  border: 0;
+  background: #000;
+  cursor: pointer;
+}
+.float-pic canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.float-note {
+  position: absolute;
+  inset: auto 0 10px;
+  width: fit-content;
+  margin-inline: auto;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ground) 80%, transparent);
+  font-size: 12px;
+  color: var(--fg-2);
+}
+.float-list {
+  flex: 1;
+  overflow-y: auto;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+}
+.float-empty {
+  padding: 16px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--fg-3);
+}
+.float-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.float-row:hover {
+  background: var(--surface-2);
+}
+.float-led {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--fg-3);
+}
+.float-row[data-state="inGame"] .float-led {
+  background: var(--ok);
+}
+.float-row[data-state="joining"] .float-led,
+.float-row[data-state="starting"] .float-led {
+  background: var(--accent-2);
+}
+.float-row[data-state="disconnected"] .float-led {
+  background: var(--err);
+}
+.float-meta {
+  font-size: 11px;
+  color: var(--fg-3);
+}

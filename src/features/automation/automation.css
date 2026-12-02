@@ -1,0 +1,156 @@
+/* Automation: Settings' width, one panel for schedules and one for follows. */
+@layer views {
+  .auto-page {
+    max-width: 880px;
+    margin-inline: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .auto-head {
+    margin-bottom: 4px;
+  }
+  .auto-section {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 16px;
+  }
+  .auto-bar {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .auto-icon {
+    display: grid;
+    place-content: center;
+    flex: none;
+    width: 32px;
+    height: 32px;
+    border-radius: var(--r-sm);
+    background: color-mix(in srgb, var(--accent) 16%, transparent);
+    color: var(--accent-text);
+  }
+  .auto-empty {
+    padding: 18px;
+    border: 1px dashed var(--line);
+    border-radius: var(--r-md);
+    color: var(--fg-3);
+    text-align: center;
+    font-size: var(--fs-small);
+  }
+  .auto-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .auto-row {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px;
+    border-radius: var(--r-md);
+    background: var(--surface-2);
+    transition: opacity 160ms var(--ease-out);
+  }
+  .auto-row.auto-off {
+    opacity: 0.62;
+  }
+  .auto-row-main {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 16px;
+  }
+  .auto-row-sub {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+  .auto-field {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .auto-label {
+    font-size: var(--fs-meta);
+    color: var(--fg-3);
+    margin-inline-end: 2px;
+  }
+  .auto-time {
+    inline-size: 120px;
+    font-variant-numeric: tabular-nums;
+  }
+  .auto-sep {
+    inline-size: 1px;
+    block-size: 18px;
+    margin-inline: 4px;
+    background: var(--line);
+  }
+  .auto-add {
+    display: flex;
+    gap: 8px;
+  }
+  .auto-add > :first-child {
+    flex: 1;
+    max-inline-size: 340px;
+  }
+  .auto-acc {
+    max-inline-size: 180px;
+    gap: 6px;
+  }
+}
+
+/* The week at a glance (Automation › Schedules). */
+@layer views {
+  .auto-week {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .auto-day {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-height: 72px;
+    padding: 6px;
+    border-radius: var(--r-sm);
+    background: var(--surface-2);
+  }
+  .auto-today {
+    box-shadow: inset 0 0 0 1px var(--accent);
+  }
+  .auto-day-name {
+    font-size: var(--fs-micro);
+    font-weight: 600;
+    color: var(--fg-3);
+  }
+  .auto-today .auto-day-name {
+    color: var(--accent-text);
+  }
+  .auto-event {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 5px;
+    border-radius: var(--r-xs);
+    font-size: var(--fs-micro);
+    background: color-mix(in srgb, var(--accent) 18%, transparent);
+    color: var(--fg);
+    min-width: 0;
+  }
+  .auto-event-closeAll,
+  .auto-event-closeFavourite,
+  .auto-event-killAll {
+    background: color-mix(in srgb, var(--err) 18%, transparent);
+  }
+  .auto-event-serverHop {
+    background: color-mix(in srgb, var(--info) 18%, transparent);
+  }
+  .auto-every {
+    color: var(--fg-3);
+    flex: none;
+  }
+}
+

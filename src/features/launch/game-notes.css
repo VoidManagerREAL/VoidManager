@@ -1,0 +1,27 @@
+/* Game notes on Play (launch/GameNotes.tsx). */
+@layer views {
+  .game-notes {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .game-notes-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    font-size: var(--fs-small);
+    color: var(--fg-2);
+    padding: 4px 2px;
+  }
+  .game-notes-head:hover {
+    color: var(--fg);
+  }
+  .game-notes-text {
+    resize: vertical;
+    min-height: 64px;
+    padding: 8px 10px;
+    font-size: var(--fs-small);
+    line-height: 1.45;
+  }
+}

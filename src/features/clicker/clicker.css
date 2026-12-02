@@ -1,0 +1,123 @@
+@layer views {
+  .clicker-page {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    max-width: 980px;
+  }
+  .clicker-hero {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    padding: 22px 24px;
+    overflow: hidden;
+    position: relative;
+  }
+  .clicker-hero[data-on] {
+    box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 60%, transparent), 0 18px 50px -26px color-mix(in srgb, var(--accent-2) 70%, transparent);
+  }
+  /* A ring that sends out a wave each beat while it clicks. */
+  .clicker-orb {
+    position: relative;
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 84px;
+    height: 84px;
+    border-radius: 50%;
+    background: radial-gradient(circle, color-mix(in srgb, var(--accent) 18%, transparent), transparent 70%);
+  }
+  .clicker-orb::before,
+  .clicker-orb::after {
+    content: "";
+    position: absolute;
+    inset: 8px;
+    border-radius: 50%;
+    border: 2px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  }
+  .clicker-orb::after {
+    opacity: 0;
+  }
+  .clicker-orb-core {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: var(--surface-3);
+    transition: background var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out);
+  }
+  .clicker-hero[data-on] .clicker-orb-core {
+    background: var(--brand-grad);
+    box-shadow: 0 0 22px color-mix(in srgb, var(--accent-2) 65%, transparent);
+  }
+  .clicker-hero[data-on] .clicker-orb::before,
+  .clicker-hero[data-on] .clicker-orb::after {
+    animation: clicker-wave 1.4s var(--ease-out) infinite;
+  }
+  .clicker-hero[data-on] .clicker-orb::after {
+    animation-delay: 0.7s;
+  }
+  @keyframes clicker-wave {
+    from {
+      scale: 0.8;
+      opacity: 1;
+    }
+    to {
+      scale: 1.35;
+      opacity: 0;
+    }
+  }
+  .clicker-status {
+    font: 600 22px/1.1 var(--font-brand);
+  }
+  .clicker-count {
+    font-variant-numeric: tabular-nums;
+    color: var(--fg-2);
+  }
+  .clicker-go {
+    margin-inline-start: auto;
+    min-width: 170px;
+    gap: 10px;
+  }
+  .clicker-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+    gap: 12px;
+  }
+  .clicker-card {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px 18px;
+  }
+  .clicker-h {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--fg-2);
+  }
+  .clicker-interval {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 14px;
+  }
+  .clicker-rows {
+    display: flex;
+    flex-direction: column;
+    padding: 4px 18px;
+  }
+  .clicker-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 12px 0;
+  }
+  .clicker-row + .clicker-row {
+    border-top: 1px solid var(--line);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .clicker-hero[data-on] .clicker-orb::before,
+    .clicker-hero[data-on] .clicker-orb::after {
+      animation: none;
+    }
+  }
+}

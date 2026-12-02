@@ -1,0 +1,47 @@
+@layer views {
+  .phone-ok {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .phone-how summary {
+    cursor: pointer;
+    font-size: var(--fs-small);
+    font-weight: 600;
+    color: var(--accent-text);
+    width: fit-content;
+  }
+  .phone-steps {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 12px 0 10px;
+    padding: 0;
+    list-style: none;
+    counter-reset: step;
+  }
+  .phone-steps li {
+    display: grid;
+    grid-template-columns: 26px 1fr;
+    column-gap: 10px;
+    font-size: var(--fs-small);
+    counter-increment: step;
+  }
+  .phone-steps li::before {
+    content: counter(step);
+    grid-row: span 2;
+    width: 24px;
+    height: 24px;
+    display: grid;
+    place-content: center;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--accent) 18%, transparent);
+    color: var(--accent-text);
+    font-weight: 700;
+    font-size: var(--fs-meta);
+  }
+  .phone-steps li span {
+    color: var(--fg-2);
+  }
+}

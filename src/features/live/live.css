@@ -1,0 +1,163 @@
+@layer views {
+  .live-page {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .live-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 14px;
+  }
+  .live-grid {
+    --live-min: 340px;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--live-min)), 1fr));
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .live-grid[data-size="s"] {
+    --live-min: 240px;
+  }
+  .live-grid[data-size="l"] {
+    --live-min: 520px;
+  }
+  .live-tile {
+    display: flex;
+    flex-direction: column;
+    border-radius: calc(var(--radius) + 2px);
+    background: var(--surface-1);
+    box-shadow: inset 0 0 0 1px var(--line);
+    overflow: hidden;
+    transition: box-shadow var(--dur-base) var(--ease-out), translate var(--dur-base) var(--ease-out);
+  }
+  .live-tile:hover,
+  .live-tile:focus-within {
+    box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 65%, transparent), 0 10px 30px -14px color-mix(in srgb, var(--accent-2) 55%, transparent);
+  }
+  .live-pic {
+    position: relative;
+    display: block;
+    aspect-ratio: 16 / 9;
+    padding: 0;
+    border: 0;
+    background:
+      radial-gradient(120% 90% at 50% 120%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 60%),
+      var(--ground);
+    cursor: pointer;
+  }
+  .live-pic canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+  .live-tile[data-hidden] canvas {
+    opacity: 0.35;
+    filter: grayscale(0.6);
+  }
+  .live-note {
+    position: absolute;
+    inset: auto 0 12px;
+    width: fit-content;
+    margin-inline: auto;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--ground) 78%, transparent);
+    font-size: 12px;
+    color: var(--fg-2);
+  }
+  .live-n {
+    position: absolute;
+    top: 8px;
+    inset-inline-start: 8px;
+    display: grid;
+    place-items: center;
+    min-width: 22px;
+    height: 22px;
+    padding-inline: 6px;
+    border-radius: 7px;
+    background: color-mix(in srgb, var(--ground) 72%, transparent);
+    font: 600 12px/1 var(--font-brand);
+    color: var(--fg-1);
+  }
+  .live-foot {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 4px 6px 4px 12px;
+  }
+  .live-name {
+    font-weight: 500;
+    font-size: 13px;
+  }
+  .live-led {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--fg-3);
+  }
+  .live-tile[data-live="inGame"] .live-led {
+    background: var(--ok);
+    box-shadow: 0 0 8px color-mix(in srgb, var(--ok) 70%, transparent);
+  }
+  .live-tile[data-live="starting"] .live-led,
+  .live-tile[data-live="joining"] .live-led {
+    background: var(--accent-2);
+  }
+  .live-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    padding: 48px 20px;
+    text-align: center;
+    color: var(--fg-2);
+  }
+  .live-keys {
+    text-align: center;
+  }
+}
+
+@layer views {
+  .live-cast {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    color: var(--fg-2);
+  }
+  .live-cast-to {
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  .live-cast [data-listening] {
+    color: var(--accent-text);
+    box-shadow: inset 0 0 0 1.5px var(--accent-text);
+  }
+  .live-tile[data-picked] {
+    box-shadow: inset 0 0 0 2px var(--accent);
+  }
+  /* A client that dropped: its tile glows until it's back. */
+  .live-tile[data-alert] {
+    box-shadow: inset 0 0 0 2px var(--err);
+    animation: live-alert 1.6s var(--ease-inout) infinite;
+  }
+  @keyframes live-alert {
+    50% {
+      box-shadow: inset 0 0 0 2px var(--err), 0 0 26px -4px color-mix(in srgb, var(--err) 70%, transparent);
+    }
+  }
+  .live-note-alert {
+    color: var(--err);
+    font-weight: 600;
+  }
+}

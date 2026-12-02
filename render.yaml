@@ -1,0 +1,12 @@
+# VoidManager's server on Render (render.com): New > Blueprint > this repository. One free web service
+# that serves the phone page and the relay on its own https address; paste that address into VoidManager
+# (Phone > Your VoidManager server).
+services:
+  - type: web
+    name: voidmanager-server
+    runtime: docker
+    plan: free
+    dockerfilePath: ./server/Dockerfile
+    dockerContext: .
+    healthCheckPath: /healthz
+    autoDeploy: true

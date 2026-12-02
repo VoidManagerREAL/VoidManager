@@ -1,0 +1,2915 @@
+//! Types shared with the UI. `npm run bindings` exports each one to `src/bindings/<Type>.ts`.
+
+use std::collections::BTreeMap;
+
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+
+#[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+#[ts(export)]
+pub enum VaultMode {
+    /// Data key wrapped with Windows DPAPI for the current user; opens without a prompt.
+    Dpapi,
+    /// Data key wrapped with a key derived from a master password (and DPAPI on top).
+    Master,
+}
+
+#[derive(Serialize, TS, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct VaultStatus {
+    pub mode: VaultMode,
+    pub locked: bool,
+    pub accounts: u32,
+    pub auto_lock_minutes: u32,
+    /// A recovery code exists for the master password.
+    pub has_recovery: bool,
+}
+
+#[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+#[ts(export)]
+pub enum AccountStatus {
+    Unknown,
+    Valid,
+    Invalid,
+    /// Roblox asked for a human check (captcha / 2SV) on the last validation.
+    Challenged,
+}
+
+impl AccountStatus {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Unknown => "unknown",
+            Self::Valid => "valid",
+            Self::Invalid => "invalid",
+            Self::Challenged => "challenged",
+        }
+    }
+
+    pub fn parse(s: &str) -> Self {
+        match s {
+            "valid" => Self::Valid,
+            "invalid" => Self::Invalid,
+            "challenged" => Self::Challenged,
+            "unknown" => Self::Unknown,
+            other => {
+                log::debug!("unrecognised account status {other:?}");
+                Self::Unknown
+            }
+        }
+    }
+}
+
+/// One stored account as the UI sees it. Never carries the cookie.
+#[derive(Serialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct AccountSummary {
+    pub id: i64,
+    pub user_id: i64,
+    pub username: String,
+    pub display_name: String,
+    pub alias: String,
+    pub notes: String,
+    pub color: Option<String>,
+    pub favourite: bool,
+    pub sort_order: i64,
+    pub group_ids: Vec<i64>,
+    pub status: AccountStatus,
+    /// Unix ms.
+    pub status_checked_at: Option<i64>,
+    /// Unix ms.
+    pub created_at: i64,
+    /// Its clients may stay disconnected: never rejoined or restarted, and a batch counts a
+    /// disconnect as done.
+    pub allow_disconnect: bool,
+    /// Extra client arguments, used instead of `Settings.launch_args`; None: the default.
+    pub launch_args: Option<String>,
+    /// No Discord alerts about this account's clients (batch summaries and status still go).
+    pub discord_muted: bool,
+    /// Target FPS for its launches, used instead of `Settings.fps_cap`; None: the default.
+    pub fps_cap: Option<u32>,
+    /// Its clients keep the user's own graphics: no lowest graphics or lighter rendering.
+    pub full_quality: bool,
+    /// The user's own account (at most one): listed first, left out of select-all while
+    /// `Settings.protect_main`, and confirmed before removal or showing its cookie.
+    pub main: bool,
+    /// Its own FFlags (`launcher::flags`), used while `Settings.custom_flags_scope` is Account.
+    pub custom_flags: BTreeMap<String, String>,
+    /// What was last set on one of its clients; its next client starts with it. None: nothing.
+    pub client_limits: Option<ClientPrefs>,
+    /// Its own performance profile: its clients get these settings instead of the ones in
+    /// Settings (`performance::overlay`). None: the ones in Settings.
+    pub profile: Option<crate::performance::Profile>,
+    /// Kept but out of the way: hidden in Accounts until shown, left out of pickers and select-all.
+    pub archived: bool,
+}
+
+/// What a running client was given by hand and its account keeps for the next one: its limits and
+/// whether anti-AFK presses keys in it.
+#[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(rename_all = "camelCase", default)]
+#[ts(export)]
+pub struct ClientPrefs {
+    pub limits: Limits,
+    pub anti_afk: bool,
+}
+
+impl Default for ClientPrefs {
+    fn default() -> Self {
+        Self { limits: Limits::default(), anti_afk: true }
+    }
+}
+
+/// Partial update from the UI; `None` leaves a field as it is.
+/// `color: Some("")` clears the colour.
+#[derive(Deserialize, TS, Clone, Debug, Default)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct AccountPatch {
+    #[ts(optional)]
+    pub alias: Option<String>,
+    #[ts(optional)]
+    pub notes: Option<String>,
+    #[ts(optional)]
+    pub color: Option<String>,
+    #[ts(optional)]
+    pub favourite: Option<bool>,
+    #[ts(optional)]
+    pub group_ids: Option<Vec<i64>>,
+    #[ts(optional)]
+    pub allow_disconnect: Option<bool>,
+    /// `Some("")` goes back to the default from Settings.
+    #[ts(optional)]
+    pub launch_args: Option<String>,
+    #[ts(optional)]
+    pub discord_muted: Option<bool>,
+    /// `Some(0)` goes back to the default from Settings; else 5..=360.
+    #[ts(optional)]
+    pub fps_cap: Option<u32>,
+    #[ts(optional)]
+    pub full_quality: Option<bool>,
+    /// `Some(true)` also unmarks the previous MAIN.
+    #[ts(optional)]
+    pub main: Option<bool>,
+    #[ts(optional)]
+    pub archived: Option<bool>,
+    /// Replaces the account's own FFlags (`launcher::flags::check` rules); empty: none.
+    #[ts(optional)]
+    pub custom_flags: Option<BTreeMap<String, String>>,
+    /// `Some(true)` forgets `client_limits`: its next client starts with the defaults.
+    #[ts(optional)]
+    pub clear_client_limits: Option<bool>,
+    /// Replaces the account's own performance profile (`performance::per_client` of it is kept);
+    /// an empty one removes it.
+    #[ts(optional)]
+    pub profile: Option<crate::performance::Profile>,
+}
+
+#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct Group {
+    pub id: i64,
+    pub name: String,
+    pub color: Option<String>,
+    pub sort_order: i64,
+    #[serde(default)]
+    pub defaults: GroupDefaults,
+}
+
+/// What a group gives its accounts where they set nothing themselves: the fields of an account's
+/// Overrides tab, and the limits and anti-AFK of a new client. None: nothing from this group. An
+/// account in several groups takes each from the first group, in the groups' order, that sets it
+/// (`storage::with_group_defaults`).
+#[derive(Serialize, Deserialize, TS, Clone, Debug, Default, PartialEq)]
+#[serde(rename_all = "camelCase", default)]
+#[ts(export)]
+pub struct GroupDefaults {
+    /// 5..=360.
+    pub fps_cap: Option<u32>,
+    pub full_quality: Option<bool>,
+    pub launch_args: Option<String>,
+    pub discord_muted: Option<bool>,
+    pub allow_disconnect: Option<bool>,
+    /// For an account that keeps none of its own (`AccountSummary::client_limits`).
+    pub client: Option<ClientPrefs>,
+}
+
+/// Create (`id: None`) or rename / recolour a group.
+#[derive(Deserialize, TS, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct GroupInput {
+    #[ts(optional)]
+    pub id: Option<i64>,
+    pub name: String,
+    #[ts(optional)]
+    pub color: Option<String>,
+    /// None leaves the group's defaults as they are.
+    #[ts(optional)]
+    pub defaults: Option<GroupDefaults>,
+}
+
+/// Where launched clients' windows go (`instances::window::slot_rect`) once they reach a game.
+#[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq, Default)]
+#[serde(rename_all = "lowercase")]
+#[ts(export)]
+pub enum WindowLayout {
+    /// Where Roblox puts them (and "Tiny on launch", if on).
+    #[default]
+    Off,
+    /// A grid as big as all of them fit, like the Dashboard's Tile.
+    Fit,
+    /// Tiny-sized cells, as many as fit, left to right.
+    Tiny,
+    /// One big window (the first slot, about three quarters of the width) and the rest stacked in a
+    /// column beside it: the multibox layout, where the main client is the one played.
+    Main,
+}
+
+/// Where the accounts go in the window.
+#[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq, Default)]
+#[serde(rename_all = "lowercase")]
+#[ts(export)]
+pub enum TabLayout {
+    /// Accounts as tabs on Home, sections on the left.
+    #[default]
+    Top,
+    /// Accounts listed on the left, sections as tabs along the top.
+    Side,
+}
+
+#[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq, Default)]
+#[serde(rename_all = "lowercase")]
+#[ts(export)]
+pub enum Theme {
+    /// `neon` and `bricks` were dark palettes in 0.5.0; their colours are now an accent.
+    #[default]
+    #[serde(alias = "neon", alias = "bricks")]
+    Dark,
+    #[serde(alias = "sakura")]
+    Light,
+    System,
+    /// The user's own colours (`Settings::look`), on its base.
+    Custom,
+}
+
+/// The theme a custom look is built on.
+#[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq, Default)]
+#[serde(rename_all = "lowercase")]
+#[ts(export)]
+pub enum LookBase {
+    #[default]
+    Dark,
+    Light,
+}
+
+/// The user's own colours: part or token id (the UI's list) → `#rrggbb`. An id left out keeps the
+/// base's colour; the UI works out the shades in between and keeps text readable.
+#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq, Default)]
+#[serde(rename_all = "camelCase", default)]
+#[ts(export)]
+pub struct Look {
+    pub base: LookBase,
+    pub colors: BTreeMap<String, String>,
+}
+
+/// When an animated background moves.
+#[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq, Default)]
+#[serde(rename_all = "lowercase")]
+#[ts(export)]
+pub enum BackgroundMotion {
+    /// While VoidManager's window has the focus; a still frame otherwise.
+    #[default]
+    Focused,
+    Always,
+    Never,
+}
+
+
+#[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq, Default)]
+#[serde(rename_all = "lowercase")]
+#[ts(export)]
+pub enum Density {
+    #[default]
+    Detailed,
+    Compact,
+}
+
+/// App settings, stored as one JSON value. New fields need `#[serde(default)]` semantics,
+/// which the struct-level default gives.
+#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase", default)]
+#[ts(export)]
+pub struct Settings {
+    pub theme: Theme,
+    pub tab_layout: TabLayout,
+    /// `#rrggbb`, or "" for the theme's own (monochrome).
+    pub accent: String,
+    /// What `Theme::Custom` shows.
+    pub look: Look,
+    /// Corner roundness, % of the design's radii: one of `CORNERS`.
+    pub corners: u8,
+    /// How much of the theme's background covers a custom background image, 0-95 %.
+    pub background_dim: u8,
+    pub background_motion: BackgroundMotion,
+    pub density: Density,
+    /// Master-password mode only.
+    pub auto_lock_minutes: u32,
+    /// Master-password mode only: lock when Windows locks or goes to sleep (`session`), unless
+    /// running clients hold the vault open (`vault_held_open`).
+    pub lock_on_session_lock: bool,
+    pub clipboard_clear_seconds: u32,
+    /// How long account info is reused before Roblox is asked again.
+    pub cache_minutes: u32,
+    /// Hold Roblox's single-instance lock so several clients can run.
+    pub multi_instance: bool,
+    /// While multi-instance is on, lock Roblox's shared login files so clients can't
+    /// overwrite each other's session (teleport error 773, wrong account shown).
+    pub protect_shared_login: bool,
+    /// Bulk launch: wait between two launches (±1 s jitter is added), 2 000..=60 000.
+    pub launch_delay_ms: u32,
+    /// Bulk launch: before each launch after the first, wait (up to 3 minutes) while the PC's CPU
+    /// or memory is over this percent busy. 0: off, else 50..=95.
+    pub launch_load_limit: u8,
+    /// The local API and stream overlay's port on 127.0.0.1 (`local_api`); 0: off, else 1024..=65535.
+    pub local_api_port: u16,
+    /// Closing every client: one at a time, this many seconds apart (0: all at once; up to 30).
+    pub close_gap_s: u8,
+    /// Relaunch a client Roblox disconnects (kicked, server shut down, connection lost; not the
+    /// player's own Leave or a sign-in elsewhere) into the same target, within the breaker.
+    pub auto_rejoin: bool,
+    /// Relaunch a client that ended without VoidManager closing it or stopped responding (a window
+    /// closed by hand looks the same, so it is opt-in), within the breaker.
+    pub auto_restart_on_crash: bool,
+    /// Crash breaker: at most this many rejoins and restarts of one account (1..=20) ...
+    pub breaker_max: u32,
+    /// ... within this many minutes (1..=240); then VoidManager gives up on it.
+    pub breaker_window_min: u32,
+    /// How long a closed client gets to exit before it is terminated, 1..=60 s.
+    pub close_grace_s: u32,
+    /// Extra client arguments after the launch URI (`launcher::launch_args` rules); "" for none.
+    pub launch_args: String,
+    /// Closing the window hides it; the tray icon brings it back or quits.
+    pub close_to_tray: bool,
+    /// Open at full size, without the start-up animation (`splash`); from the next start.
+    pub skip_splash: bool,
+    /// Select-all (accounts list, launch picker) leaves the MAIN account out.
+    pub protect_main: bool,
+    /// Each client's own Windows audio session is muted once it reaches a game (`instances::audio`).
+    pub mute_on_launch: bool,
+    /// Launched clients go into this layout on VoidManager's monitor; not Off: it replaces `tiny_on_launch`.
+    pub window_layout: WindowLayout,
+    /// Restart a client whose private memory stays over this many MB (3 samples, 10 s apart),
+    /// within the breaker; 0: off, else 512..=65 536.
+    pub mem_restart_mb: u32,
+    /// Hold a client to a CPU cap (lowering its frame rate) while its private memory is over a limit.
+    pub mem_throttle: MemThrottle,
+    /// Trim each client's working set this often (minutes, 0: off) unless its own limits say.
+    pub trim_every_min: u32,
+    /// Give each client its own share of the CPU cores (round-robin) unless its limits say.
+    pub auto_spread: bool,
+    /// Divide the CPU among the clients: each gets a cap that shrinks as more run
+    /// (`limits::fair_cap`), unless it has its own; separate from `adaptive`'s, which it tightens.
+    pub fair_cap: bool,
+    pub adaptive: Adaptive,
+    /// Outbound limit for all Roblox clients together (a Windows QoS policy, set with admin
+    /// rights by `bandwidth_apply`, which alone changes this); 0: none.
+    pub bandwidth_kbps: u32,
+    pub anti_afk: AntiAfk,
+    /// Which events go to the Discord webhook (the webhook itself is in the vault).
+    pub discord: DiscordEvents,
+    /// Install a new Roblox version on its own once no client runs and no launch or batch does
+    /// (never over a bootstrapper; the installer is signature-checked as always).
+    pub auto_update: bool,
+    /// While VoidManager opens Roblox's links: the website's Play button fills in Play, where the
+    /// account is picked, instead of starting the client as the browser's account.
+    pub ask_browser_links: bool,
+    /// Ask GitHub for a newer VoidManager at start and every 6 hours (`self_update`); it is offered,
+    /// never installed without a click.
+    pub self_update: bool,
+    /// Discord rich presence through the Discord app on this PC (`rpc`): "Playing VoidManager" with
+    /// the game and how many alts run.
+    pub discord_presence: bool,
+    /// What Discord rich presence shows (`rpc`): game name, alt count, elapsed timer, buttons,
+    /// and optional custom lines.
+    pub discord_rpc: DiscordRpc,
+    /// Ping VoidManager's online counter every few minutes (it says how often) with a random id made once per launch, and
+    /// show how many people use VoidManager beside the Discord button (`online`). Off: nothing is sent.
+    pub online_count: bool,
+    /// Restart each client in a game once it has run this many hours (0: off, else 1..=168): long
+    /// runs leak memory. Never the clients of Full quality accounts or the one in front.
+    pub restart_every_h: u32,
+    /// Close each client once its account's run has lasted this many hours (0: off, else 1..=168);
+    /// a rejoin or restart goes on with the same run. Same exceptions.
+    pub close_after_h: u32,
+    /// Home's News tab: VoidManager's releases on GitHub, the Roblox DevForum and Roblox's newsroom, every
+    /// 30 minutes while shown (`news`). Off: none of them is asked.
+    pub news: bool,
+    /// Show the sponsor's card in Home's News (`extras`, read from VoidManager's site). Off: the site isn't
+    /// asked for it (Settings › About still reads the supporters' names).
+    pub show_sponsor: bool,
+    /// Check every account's sign-in with Roblox by itself, 90 s after start and every 6 hours
+    /// (`watch`), so a dead one is known before a launch finds it. Off: only when asked.
+    pub sign_in_watch: bool,
+    /// The account watcher (`account_watch`): bans, name changes, Robux and friend requests.
+    pub account_watch: AccountWatch,
+    /// While counting an account's limiteds, download Rolimons' public item list (`rolimons`;
+    /// api.rolimons.com, at most every 30 minutes) and add its value, demand and trend. No user id,
+    /// name or cookie is sent. Off by default: Rolimons isn't Roblox.
+    pub rolimons_values: bool,
+    /// Hide each client (without taking the focus) once, when it first reaches a game, unless its
+    /// account is full quality. A hidden client (`instances::window`) stays live while Home shows
+    /// it and sleeps otherwise, and comes back from the taskbar or Alt-Tab.
+    pub minimize_on_launch: bool,
+    /// System-wide key combination for Kill all, like "Ctrl+Shift+F12"; "" for none.
+    pub panic_hotkey: String,
+    /// System-wide keys (`hotkeys`), "" for none: show VoidManager or hide it to the tray; tile the
+    /// clients' windows; minimize them all.
+    pub toggle_hotkey: String,
+    pub tile_hotkey: String,
+    pub minimize_hotkey: String,
+    /// Delete old or huge Roblox client logs at start and every hour (`logwatch::clean`).
+    pub clean_logs: bool,
+    /// FPS cap given to each client a launch starts (Roblox's own Maximum Frame Rate,
+    /// `launcher::client_settings`), unless the account has its own; 0: leave Roblox alone, else 5..=360.
+    pub fps_cap: u32,
+    /// Start clients at Roblox's lowest graphics quality (`launcher::client_settings`).
+    pub low_graphics: bool,
+    /// Start clients with Roblox's allowed lightweight rendering flags (`launcher::flags`): low
+    /// geometry detail and what `render_flags` picks.
+    pub lighter_rendering: bool,
+    pub render_flags: RenderFlags,
+    /// The user's own FFlags (`launcher::flags`), written over `lighter_rendering`'s at each
+    /// launch while `custom_flags_scope` is Global; Roblox ignores those off its allowlist.
+    pub custom_flags: BTreeMap<String, String>,
+    /// Whose FFlags a launch writes: `custom_flags`, or the account's own.
+    pub custom_flags_scope: FlagScope,
+    /// Browse refuses anything that spends Robux (free items still work) and the Robux, Premium and
+    /// billing pages (`browse`). On by default.
+    pub lock_purchases: bool,
+    /// Width and height "Make it tiny" and "Tile tiny windows" use.
+    pub micro_width: u32,
+    pub micro_height: u32,
+    /// Each new client goes tiny as soon as it has a window, unless its account is Full quality.
+    pub tiny_on_launch: bool,
+    /// Launch on a Public network too (`network`); off: refused. On by default.
+    pub allow_public_networks: bool,
+    /// UI and message language (`i18n::LANGS`), or "" to follow Windows' display language.
+    pub language: String,
+    /// Launches start clients with the mods that are on (`mods`). On by default; nothing is
+    /// applied until a mod is imported.
+    pub mods_on: bool,
+    /// The user has read what importing someone else's mod means (asked before the first import).
+    pub mods_ack: bool,
+    /// The first-run setup was finished or skipped (the UI shows it while this is off and there
+    /// are no accounts).
+    pub onboarded: bool,
+    /// Opt-in E2EE Remote Dashboard (your own `web/remote` and `server/remote-relay`). Off by default.
+    pub remote: RemoteSettings,
+    /// Automation's schedules: favourites launched, clients closed, at set times (`automation`).
+    pub schedules: Vec<Schedule>,
+    /// Automation's follows: Roblox users whose servers accounts are sent into (`automation`).
+    pub follows: Vec<Follow>,
+    /// Automation's rules: when this happens, do that (`automation::Rules`).
+    pub rules: Vec<Rule>,
+    /// Macros: key presses, clicks, text and waits played into clients (`instances::macros`).
+    pub macros: Vec<Macro>,
+    /// A global key that stops every running macro; "" for none.
+    pub macro_stop_hotkey: String,
+    /// Your own notes per game (codes, strategies, links), by place id, shown on Play.
+    pub game_notes: BTreeMap<String, String>,
+    /// When a game your clients are in updates (Automation).
+    pub update_watch: UpdateWatch,
+    /// Phone alerts: an ntfy topic URL (`phone`) that gets Discord's alerts too; "" off.
+    pub ntfy_url: String,
+    /// Name each client's window after its account ("Main - Roblox"), `instances::titles`.
+    pub name_windows: bool,
+    /// With a window layout on: the clients lose their title bar and border, so the tiles meet edge
+    /// to edge and every pixel is game.
+    pub tile_borderless: bool,
+    /// With a window layout on: Ctrl+Alt+1..9 brings that tile's client to the front, Ctrl+Alt+Left
+    /// and Right step through them, Ctrl+Alt+Enter swaps the one in front into the main spot.
+    pub tile_keys: bool,
+    /// The auto clicker's settings.
+    pub clicker: Clicker,
+    /// Post a picture of every running client to the Discord webhook this often (minutes); 0: off,
+    /// else 5..=1440.
+    pub snapshot_every_min: u32,
+    /// Saved window layouts: where each account's client window was, to put them back.
+    pub window_layouts: Vec<SavedLayout>,
+}
+
+/// A saved arrangement of client windows, by account (`layout_save`, `layout_apply`).
+#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct SavedLayout {
+    pub name: String,
+    pub windows: Vec<SavedWindow>,
+}
+
+/// One account's client window in a saved layout: its outer frame, in screen pixels.
+#[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct SavedWindow {
+    pub account_id: i64,
+    pub x: i32,
+    pub y: i32,
+    pub w: i32,
+    pub h: i32,
+}
+
+/// Opt-in settings for the end-to-end encrypted Remote Dashboard (`remote`).
+#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq, Eq)]
+#[serde(rename_all = "camelCase", default)]
+#[ts(export)]
+pub struct RemoteSettings {
+    /// Connects to the blind relay while on and paired (or while pairing). Off by default.
+    pub enabled: bool,
+    /// Friendly name shown in the web dashboard's PC switcher (empty: Windows computer name).
+    pub pc_name: String,
+    /// Pause remote connections when Windows reports a Public network.
+    pub block_on_public_network: bool,
+    /// Blind E2EE relay WebSocket URL (default: the one VoidManager was built with, `brand::REMOTE_RELAY`).
+    #[serde(deserialize_with = "relay_url")]
+    pub relay_url: String,
+    /// View-only devices may watch live previews of the clients.
+    pub allow_view_previews: bool,
+    /// Your own VoidManager server (`server/remote-relay` serving `web/remote`), like
+    /// `https://voidmanager.example.com`: the phone page lives there and the relay at its `/ws/remote`.
+    /// Empty: the addresses VoidManager was built with (`brand`).
+    pub server_url: String,
+}
+
+/// The relay's address before it moved to its own origin; settings that still hold it load as the default.
+pub const LEGACY_RELAY_URL: &str = "wss://voidmanager.example/ws/remote";
+
+fn relay_url<'de, D: serde::Deserializer<'de>>(d: D) -> std::result::Result<String, D::Error> {
+    let url = String::deserialize(d)?;
+    Ok(if url.trim() == LEGACY_RELAY_URL { RemoteSettings::default().relay_url } else { url })
+}
+
+impl Default for RemoteSettings {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            pc_name: String::new(),
+            block_on_public_network: false,
+            relay_url: crate::brand::REMOTE_RELAY.into(),
+            allow_view_previews: true,
+            server_url: String::new(),
+        }
+    }
+}
+
+/// Permission level granted to one paired remote browser/device.
+#[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+#[ts(export)]
+pub enum RemoteRole {
+    /// May view everything and run allowlisted management commands (never cookies/vault).
+    Control,
+    /// View-only: may inspect status, metrics, crashes and live previews, never mutate.
+    Readonly,
+}
+
+/// One paired browser/device stored in SQLite (`remote_devices`). Never carries secret tokens.
+#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct RemoteDevice {
+    pub id: String,
+    pub label: String,
+    pub role: RemoteRole,
+    #[ts(type = "number")]
+    pub created_at: i64,
+    #[ts(type = "number | null")]
+    pub last_seen_at: Option<i64>,
+    /// True while this device currently has an active authenticated session.
+    pub connected: bool,
+    /// Paired, but its first connection hasn't come yet; removed if it never does.
+    pub pending: bool,
+}
+
+/// Connection state of the outbound relay supervisor.
+#[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub enum RemoteState {
+    Off,
+    Idle,
+    Connecting,
+    Connected,
+    PausedPublic,
+    Error,
+}
+
+/// A pairing request (QR or manual code) awaiting user confirmation in VoidManager desktop.
+#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct RemotePairPending {
+    pub viewer_id: String,
+    pub device_id: String,
+    /// Chosen by the joining device: show it as a claim, never as proof.
+    pub label: String,
+    /// Manual code: the 6-digit verification code (e.g. "482 193") shown on both PC and browser,
+    /// which approving must pass back. Empty for a QR join.
+    pub sas: Option<String>,
+    /// Approved here; waiting for the device to confirm before it is paired.
+    pub approved: bool,
+}
+
+/// An active 120-second pairing window opened by the user.
+#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct RemotePairSession {
+    pub pair_id: String,
+    /// Full URL (`<dashboard>/#pair=...`) encoded into the QR code; fragment stays local.
+    pub qr_url: String,
+    /// 8-character manual code (`ABCD-1234`) for typing on another device.
+    pub manual_code: String,
+    #[ts(type = "number")]
+    pub expires_at: i64,
+    pub pending: Option<RemotePairPending>,
+    /// A second device or an invalid request used this pairing, so it stopped; start a new one.
+    pub aborted: bool,
+}
+
+/// Snapshot of the desktop remote service shown in Settings and the top bar.
+#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct RemoteStatus {
+    pub state: RemoteState,
+    pub pc_id: Option<String>,
+    pub pc_name: String,
+    pub relay_url: String,
+    pub error: Option<String>,
+    pub devices: Vec<RemoteDevice>,
+    pub active_viewers: u32,
+    /// Viewers watching live previews of the clients right now.
+    pub watching: u32,
+    /// The user paused Remote: no device connects until it is resumed (kept over restarts).
+    pub paused: bool,
+    pub pairing: Option<RemotePairSession>,
+    /// This build may use a relay other than the official one (dev and QA builds).
+    pub custom_relay: bool,
+}
+
+/// The network VoidManager runs on (`network`). Never its name: streamers show VoidManager on screen.
+#[derive(Serialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct NetworkStatus {
+    /// A connected Public network with internet access.
+    pub public: bool,
+}
+
+/// What Boost's "Trim RAM now" did (`instances_trim_all`).
+#[derive(Serialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct TrimAll {
+    /// Clients trimmed.
+    pub clients: u32,
+    /// Their memory before and right after, MB together.
+    #[ts(type = "number")]
+    pub before_mb: u64,
+    #[ts(type = "number")]
+    pub after_mb: u64,
+}
+
+/// The memory throttle: a client whose private memory is over `mb` at a 10 s sample gets at
+/// most `cpu_cap` percent of the CPU (its frame rate drops with it) until it is back under 90 %
+/// of `mb`. Tightens a client's own cap, never loosens it; the window in front too.
+#[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(rename_all = "camelCase", default)]
+#[ts(export)]
+pub struct MemThrottle {
+    /// 0: off, else 512..=65 536.
+    pub mb: u32,
+    /// 1..=100.
+    pub cpu_cap: u8,
+}
+
+impl Default for MemThrottle {
+    fn default() -> Self {
+        Self { mb: 0, cpu_cap: 10 }
+    }
+}
+
+/// Anti-aliasing samples; `Default` leaves it to Roblox.
+#[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub enum Msaa {
+    Default,
+    #[default]
+    X1,
+    X2,
+    X4,
+}
+
+/// Roblox's texture detail tiers; `Default` leaves it to Roblox.
+#[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub enum TextureQuality {
+    Default,
+    #[default]
+    Lowest,
+    Low,
+    Medium,
+    High,
+}
+
+/// The graphics backend to ask for. Roblox can ignore it: client 0.745 stayed on Direct3D 11 when
+/// asked for Vulkan or OpenGL.
+#[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub enum RenderMode {
+    #[default]
+    Default,
+    D3d11,
+    Vulkan,
+    Opengl,
+}
+
+/// What `lighter_rendering` writes (`launcher::flags`). The default is what it has always done.
+#[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(rename_all = "camelCase", default)]
+#[ts(export)]
+pub struct RenderFlags {
+    pub msaa: Msaa,
+    pub texture: TextureQuality,
+    pub mode: RenderMode,
+    pub gray_sky: bool,
+    pub no_grass: bool,
+    pub lowest_frm: bool,
+    pub pause_voxelizer: bool,
+}
+
+impl Default for RenderFlags {
+    fn default() -> Self {
+        Self { msaa: Msaa::X1, texture: TextureQuality::Lowest, mode: RenderMode::Default, gray_sky: false, no_grass: true, lowest_frm: true, pause_voxelizer: false }
+    }
+}
+
+/// Where custom FFlags come from (`Settings.custom_flags_scope`).
+#[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub enum FlagScope {
+    /// `Settings.custom_flags`, for every account.
+    #[default]
+    Global,
+    /// Each account's own `custom_flags`.
+    Account,
+}
+
+/// Anti-AFK: every `interval_min` (1..=19) minutes each client in a game that hasn't opted out
+/// gets a key press (`instances::afk`).
+#[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(rename_all = "camelCase", default)]
+#[ts(export)]
+pub struct AntiAfk {
+    pub enabled: bool,
+    pub interval_min: u32,
+}
+
+impl Default for AntiAfk {
+    fn default() -> Self {
+        Self { enabled: false, interval_min: 15 }
+    }
+}
+
+
+/// What Discord rich presence shows on the user's profile (`rpc`).
+#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq, Eq)]
+#[serde(rename_all = "camelCase", default)]
+#[ts(export)]
+pub struct DiscordRpc {
+    /// Show the current game's title (off: generic "Playing Roblox").
+    pub show_game: bool,
+    /// Show how many alts are running.
+    pub show_count: bool,
+    /// Show the elapsed timer.
+    pub show_elapsed: bool,
+    /// Show the "Get VoidManager" and "Join Discord" buttons.
+    pub show_buttons: bool,
+    /// Optional custom top line (`details`, up to 128 chars; supports `{game}` and `{count}`).
+    pub custom_details: String,
+    /// Optional custom bottom line (`state`, up to 128 chars; supports `{game}` and `{count}`).
+    pub custom_state: String,
+}
+
+impl Default for DiscordRpc {
+    fn default() -> Self {
+        Self {
+            show_game: true,
+            show_count: true,
+            show_elapsed: true,
+            show_buttons: true,
+            custom_details: String::new(),
+            custom_state: String::new(),
+        }
+    }
+}
+
+/// Which Discord alerts mention `DiscordEvents.ping`.
+#[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub enum PingLevel {
+    /// Only urgent problems (crashes, gave up, breaker, anti-AFK blocked).
+    #[default]
+    Urgent,
+    /// Also warnings (disconnects, hangs, sign-in trouble, PC alerts, batch failures).
+    Warnings,
+    /// Only the kinds of alert in `DiscordEvents::ping_on`, whatever their severity.
+    Chosen,
+}
+
+/// Events sent to the Discord webhook (`discord`), each on or off.
+#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq, Eq)]
+#[serde(rename_all = "camelCase", default)]
+#[ts(export)]
+pub struct DiscordEvents {
+    pub crash: bool,
+    pub hang: bool,
+    pub mem_restart: bool,
+    pub disconnect: bool,
+    /// Auto-rejoins and auto-restarts that went ahead.
+    pub restart: bool,
+    /// The crash breaker gave up on an account.
+    pub breaker: bool,
+    pub batch_done: bool,
+    /// A client first got into a game (not after a rejoin, restart or reconnect).
+    pub launch: bool,
+    /// An account's saved sign-in stopped working, or Roblox refused a client's sign-in, wants a
+    /// human check, or the client is signed in as another account.
+    pub sign_in: bool,
+    /// The account watcher saw a change: a ban, a new name, Robux moving, friend requests.
+    pub watch: bool,
+    /// A client is held to the memory throttle's CPU cap.
+    pub throttle: bool,
+    /// A newer VoidManager is out.
+    pub update: bool,
+    /// With clients running: the PC's memory stayed at 90 % or more for a minute, or the clients'
+    /// GPU use at 95 % or more for five (`discord::Sustained`).
+    pub pc: bool,
+    /// A summary of the running clients every this many minutes (0: off, else 5..=1440).
+    pub status_every_min: u32,
+    /// Who bad alerts mention, as `<@id>` (a user) or `<@&id>` (a role); "" for no one.
+    pub ping: String,
+    /// Which severities fire `ping`: only urgent ones (default), or warnings too.
+    pub ping_level: PingLevel,
+    /// With `PingLevel::Chosen`: the kinds of alert that mention `ping` (`discord::Event::key`:
+    /// crash, hang, disconnect, launch, signIn, throttle, update, pc, restart, memRestart, breaker,
+    /// batchDone, automation, status).
+    pub ping_on: Vec<String>,
+}
+
+impl Default for DiscordEvents {
+    fn default() -> Self {
+        Self {
+            crash: true,
+            hang: true,
+            mem_restart: true,
+            disconnect: true,
+            restart: true,
+            breaker: true,
+            batch_done: true,
+            launch: false,
+            sign_in: true,
+            watch: true,
+            throttle: false,
+            update: true,
+            pc: false,
+            status_every_min: 0,
+            ping: String::new(),
+            ping_level: PingLevel::default(),
+            ping_on: Vec::new(),
+        }
+    }
+}
+
+/// The Discord webhook as the UI may see it: never the URL or its token.
+#[derive(Serialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct DiscordStatus {
+    pub configured: bool,
+    /// The webhook id's last 4 digits, e.g. "…4821".
+    pub webhook: Option<String>,
+}
+
+/// The adaptive resource manager: clients whose window isn't in front get `background`;
+/// a client with its own limits keeps them.
+#[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(rename_all = "camelCase", default)]
+#[ts(export)]
+pub struct Adaptive {
+    pub enabled: bool,
+    pub background: Limits,
+}
+
+impl Default for Adaptive {
+    fn default() -> Self {
+        Self { enabled: false, background: Limits { cpu_cap: Some(25), eco: true, ..Limits::default() } }
+    }
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Self {
+            theme: Theme::Dark,
+            tab_layout: TabLayout::Top,
+            // VoidManager's violet; "" is the monochrome accent.
+            accent: "#7e4dff".into(),
+            look: Look::default(),
+            corners: 100,
+            background_dim: 60,
+            background_motion: BackgroundMotion::Focused,
+            density: Density::Detailed,
+            auto_lock_minutes: 15,
+            lock_on_session_lock: true,
+            clipboard_clear_seconds: 30,
+            cache_minutes: 10,
+            multi_instance: true,
+            protect_shared_login: true,
+            launch_delay_ms: 6_000,
+            launch_load_limit: 0,
+            local_api_port: 0,
+            close_gap_s: 0,
+            auto_rejoin: false,
+            auto_restart_on_crash: false,
+            breaker_max: 3,
+            breaker_window_min: 10,
+            close_grace_s: 5,
+            launch_args: String::new(),
+            close_to_tray: false,
+            skip_splash: false,
+            protect_main: true,
+            mute_on_launch: false,
+            window_layout: WindowLayout::Off,
+            mem_restart_mb: 0,
+            mem_throttle: MemThrottle::default(),
+            trim_every_min: 0,
+            auto_spread: false,
+            fair_cap: false,
+            adaptive: Adaptive::default(),
+            bandwidth_kbps: 0,
+            anti_afk: AntiAfk::default(),
+            discord: DiscordEvents::default(),
+            auto_update: false,
+            ask_browser_links: false,
+            self_update: true,
+            discord_presence: true,
+            discord_rpc: DiscordRpc::default(),
+            online_count: true,
+            restart_every_h: 0,
+            close_after_h: 0,
+            news: true,
+            show_sponsor: true,
+            sign_in_watch: true,
+            account_watch: AccountWatch::default(),
+            rolimons_values: false,
+            minimize_on_launch: false,
+panic_hotkey: String::new(),
+toggle_hotkey: String::new(),
+tile_hotkey: String::new(),
+minimize_hotkey: String::new(),
+            clean_logs: false,
+            fps_cap: 0,
+            low_graphics: true,
+            lighter_rendering: true,
+            render_flags: RenderFlags::default(),
+            custom_flags: BTreeMap::new(),
+            custom_flags_scope: FlagScope::Global,
+            lock_purchases: true,
+            micro_width: 320,
+            micro_height: 240,
+            tiny_on_launch: false,
+            allow_public_networks: true,
+            language: String::new(),
+            mods_on: true,
+            mods_ack: false,
+            onboarded: false,
+            remote: RemoteSettings::default(),
+            schedules: Vec::new(),
+            follows: Vec::new(),
+            rules: Vec::new(),
+            macros: Vec::new(),
+            macro_stop_hotkey: String::new(),
+            game_notes: BTreeMap::new(),
+            update_watch: UpdateWatch::default(),
+            snapshot_every_min: 0,
+            name_windows: true,
+            tile_borderless: true,
+            tile_keys: true,
+            clicker: Clicker::default(),
+            ntfy_url: String::new(),
+            window_layouts: Vec::new(),
+        }
+    }
+}
+
+#[derive(Deserialize, TS, Clone, Debug, Default)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct SettingsPatch {
+    #[ts(optional)]
+    pub theme: Option<Theme>,
+    #[ts(optional)]
+    pub tab_layout: Option<TabLayout>,
+    #[ts(optional)]
+    pub accent: Option<String>,
+    #[ts(optional)]
+    pub look: Option<Look>,
+    #[ts(optional)]
+    pub corners: Option<u8>,
+    #[ts(optional)]
+    pub background_dim: Option<u8>,
+    #[ts(optional)]
+    pub background_motion: Option<BackgroundMotion>,
+    #[ts(optional)]
+    pub density: Option<Density>,
+    #[ts(optional)]
+    pub auto_lock_minutes: Option<u32>,
+    #[ts(optional)]
+    pub lock_on_session_lock: Option<bool>,
+    #[ts(optional)]
+    pub clipboard_clear_seconds: Option<u32>,
+    #[ts(optional)]
+    pub cache_minutes: Option<u32>,
+    #[ts(optional)]
+    pub protect_shared_login: Option<bool>,
+    #[ts(optional)]
+    pub launch_delay_ms: Option<u32>,
+    #[ts(optional)]
+    pub launch_load_limit: Option<u8>,
+    #[ts(optional)]
+    pub local_api_port: Option<u16>,
+    #[ts(optional)]
+    pub close_gap_s: Option<u8>,
+    #[ts(optional)]
+    pub auto_rejoin: Option<bool>,
+    #[ts(optional)]
+    pub auto_restart_on_crash: Option<bool>,
+    #[ts(optional)]
+    pub breaker_max: Option<u32>,
+    #[ts(optional)]
+    pub breaker_window_min: Option<u32>,
+    #[ts(optional)]
+    pub close_grace_s: Option<u32>,
+    #[ts(optional)]
+    pub launch_args: Option<String>,
+    #[ts(optional)]
+    pub close_to_tray: Option<bool>,
+    #[ts(optional)]
+    pub skip_splash: Option<bool>,
+    #[ts(optional)]
+    pub protect_main: Option<bool>,
+    #[ts(optional)]
+    pub mute_on_launch: Option<bool>,
+    #[ts(optional)]
+    pub window_layout: Option<WindowLayout>,
+    #[ts(optional)]
+    pub mem_restart_mb: Option<u32>,
+    #[ts(optional)]
+    pub mem_throttle: Option<MemThrottle>,
+    #[ts(optional)]
+    pub trim_every_min: Option<u32>,
+    #[ts(optional)]
+    pub auto_spread: Option<bool>,
+    #[ts(optional)]
+    pub fair_cap: Option<bool>,
+    #[ts(optional)]
+    pub adaptive: Option<Adaptive>,
+    #[ts(optional)]
+    pub anti_afk: Option<AntiAfk>,
+    #[ts(optional)]
+    pub discord: Option<DiscordEvents>,
+    #[ts(optional)]
+    pub auto_update: Option<bool>,
+    #[ts(optional)]
+    pub ask_browser_links: Option<bool>,
+    #[ts(optional)]
+    pub self_update: Option<bool>,
+    #[ts(optional)]
+    pub discord_presence: Option<bool>,
+    #[ts(optional)]
+    pub discord_rpc: Option<DiscordRpc>,
+    #[ts(optional)]
+    pub online_count: Option<bool>,
+    #[ts(optional)]
+    pub restart_every_h: Option<u32>,
+    #[ts(optional)]
+    pub close_after_h: Option<u32>,
+    #[ts(optional)]
+    pub news: Option<bool>,
+    #[ts(optional)]
+    pub show_sponsor: Option<bool>,
+    #[ts(optional)]
+    pub sign_in_watch: Option<bool>,
+    #[ts(optional)]
+    pub account_watch: Option<AccountWatch>,
+    #[ts(optional)]
+    pub rolimons_values: Option<bool>,
+    #[ts(optional)]
+    pub minimize_on_launch: Option<bool>,
+    #[ts(optional)]
+    pub panic_hotkey: Option<String>,
+    #[ts(optional)]
+    pub toggle_hotkey: Option<String>,
+    #[ts(optional)]
+    pub tile_hotkey: Option<String>,
+    #[ts(optional)]
+    pub minimize_hotkey: Option<String>,
+    #[ts(optional)]
+    pub clean_logs: Option<bool>,
+    #[ts(optional)]
+    pub fps_cap: Option<u32>,
+    #[ts(optional)]
+    pub low_graphics: Option<bool>,
+    #[ts(optional)]
+    pub lighter_rendering: Option<bool>,
+    #[ts(optional)]
+    pub render_flags: Option<RenderFlags>,
+    #[ts(optional)]
+    pub custom_flags: Option<BTreeMap<String, String>>,
+    #[ts(optional)]
+    pub custom_flags_scope: Option<FlagScope>,
+    #[ts(optional)]
+    pub lock_purchases: Option<bool>,
+    #[ts(optional)]
+    pub micro_width: Option<u32>,
+    #[ts(optional)]
+    pub micro_height: Option<u32>,
+    #[ts(optional)]
+    pub tiny_on_launch: Option<bool>,
+    #[ts(optional)]
+    pub allow_public_networks: Option<bool>,
+    #[ts(optional)]
+    pub language: Option<String>,
+    #[ts(optional)]
+    pub mods_on: Option<bool>,
+    #[ts(optional)]
+    pub mods_ack: Option<bool>,
+    #[ts(optional)]
+    pub onboarded: Option<bool>,
+    #[ts(optional)]
+    pub remote: Option<RemoteSettings>,
+    #[ts(optional)]
+    pub schedules: Option<Vec<Schedule>>,
+    #[ts(optional)]
+    pub follows: Option<Vec<Follow>>,
+    #[ts(optional)]
+    pub rules: Option<Vec<Rule>>,
+    #[ts(optional)]
+    pub macros: Option<Vec<Macro>>,
+    #[ts(optional)]
+    pub macro_stop_hotkey: Option<String>,
+    #[ts(optional)]
+    pub game_notes: Option<BTreeMap<String, String>>,
+    #[ts(optional)]
+    pub update_watch: Option<UpdateWatch>,
+    #[ts(optional)]
+    pub ntfy_url: Option<String>,
+    #[ts(optional)]
+    pub snapshot_every_min: Option<u32>,
+    #[ts(optional)]
+    pub name_windows: Option<bool>,
+    #[ts(optional)]
+    pub tile_borderless: Option<bool>,
+    #[ts(optional)]
+    pub tile_keys: Option<bool>,
+    #[ts(optional)]
+    pub clicker: Option<Clicker>,
+    #[ts(optional)]
+    pub window_layouts: Option<Vec<SavedLayout>>,
+}
+
+/// One of Automation's schedules: an action at a time of day, on some weekdays or once, in this
+/// PC's local time. It runs while VoidManager does (in the tray too); a minute it was off for is skipped.
+#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct Schedule {
+    /// Made by the UI; keeps rows apart.
+    pub id: String,
+    pub enabled: bool,
+    pub action: ScheduleAction,
+    /// Minutes after local midnight (0 to 1439).
+    pub at_min: u16,
+    /// The weekdays it runs on, a bit each: 1 Sunday, 2 Monday ... 64 Saturday. 0: once, at the next
+    /// `at_min`, and then it turns itself off.
+    pub days: u8,
+    /// When it last ran (Unix ms; kept by the backend, never taken from the UI).
+    #[serde(default)]
+    pub last_run: Option<i64>,
+    /// Repeats every this many minutes (5 to 1440) on its days, from its first run; 0: once a day at
+    /// `at_min`.
+    #[serde(default)]
+    pub every_min: u16,
+    /// The next time it comes due is skipped (then this turns itself off).
+    #[serde(default)]
+    pub skip_next: bool,
+    /// Runs only once nobody has touched the mouse or keyboard for this many minutes (0: always).
+    #[serde(default)]
+    pub idle_min: u16,
+    /// Runs only while the PC is plugged in.
+    #[serde(default)]
+    pub on_power: bool,
+}
+
+/// What the account watcher looks at, and how often (`account_watch`).
+#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq, Eq)]
+#[serde(rename_all = "camelCase", default)]
+#[ts(export)]
+pub struct AccountWatch {
+    /// Bans and name changes are looked at whenever it's on (public, no cookie).
+    pub enabled: bool,
+    /// Minutes between looks: 15..=720.
+    pub every_min: u16,
+    /// Robux going up or down (each account's cookie).
+    pub robux: bool,
+    /// New friend requests (each account's cookie).
+    pub friend_requests: bool,
+}
+
+impl Default for AccountWatch {
+    fn default() -> Self {
+        Self { enabled: true, every_min: 60, robux: true, friend_requests: true }
+    }
+}
+
+/// The watcher's last look at one account (`account_watch_list`).
+#[derive(Serialize, TS, Clone, Debug, PartialEq, Eq, Default)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct WatchRow {
+    pub account_id: i64,
+    pub banned: bool,
+    pub username: String,
+    pub display_name: String,
+    /// None: not read (no cookie, signed out, or the check is off).
+    pub robux: Option<i64>,
+    pub friend_requests: Option<i64>,
+    /// Unix ms.
+    pub checked_at: i64,
+    /// When it joined Roblox (ISO 8601); None: not read yet.
+    pub created: Option<String>,
+    /// Whether it has Premium; None: not read (no cookie, or signed out).
+    pub premium: Option<bool>,
+}
+
+/// A macro: steps played into each target client in turn (`instances::macros`).
+#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase", default)]
+#[ts(export)]
+pub struct Macro {
+    /// Stable id ("m" and a number); given on save when empty.
+    pub id: String,
+    pub name: String,
+    pub steps: Vec<MacroStep>,
+    /// Rounds back to back, 1..=999.
+    pub times: u32,
+    /// Then again every this many minutes until stopped; 0: once.
+    pub every_min: u32,
+    /// The accounts whose clients it plays into; empty: every running client.
+    pub accounts: Vec<i64>,
+}
+
+impl Default for Macro {
+    fn default() -> Self {
+        Self { id: String::new(), name: String::new(), steps: Vec::new(), times: 1, every_min: 0, accounts: Vec::new() }
+    }
+}
+
+/// One step of a macro.
+#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase", tag = "kind")]
+#[ts(export)]
+pub enum MacroStep {
+    /// A key pressed and held for `hold_ms` (30..=10 000), by name: "W", "Space", "F1", "Up"...
+    #[serde(rename_all = "camelCase")]
+    Key { key: String, hold_ms: u32 },
+    /// Text typed as characters (chat), at most 200.
+    #[serde(rename_all = "camelCase")]
+    Text { text: String },
+    /// A click at a point of the window, as fractions of its width and height (0..=1).
+    #[serde(rename_all = "camelCase")]
+    Click { x: f32, y: f32, right: bool },
+    /// A pause of `ms` (10..=600 000).
+    #[serde(rename_all = "camelCase")]
+    Wait { ms: u32 },
+    /// A key put down or let go on its own, for keys held across other steps (recorded runs):
+    /// whatever is still down when the steps end is let go.
+    #[serde(rename_all = "camelCase")]
+    Press { key: String, down: bool },
+}
+
+/// The auto clicker (`instances::clicker`): which button, how often, where, and its key.
+#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq, Eq)]
+#[serde(rename_all = "camelCase", default)]
+#[ts(export)]
+pub struct Clicker {
+    /// Between clicks, 1..=3 600 000 ms.
+    pub interval_ms: u32,
+    pub button: ClickButton,
+    /// Two clicks each time.
+    pub double: bool,
+    /// Stops after this many; 0: until stopped.
+    pub count: u32,
+    /// A spot on the screen (physical pixels) it clicks; None: wherever the pointer is.
+    pub point: Option<[i32; 2]>,
+    /// Only while a Roblox client is the window in front.
+    pub roblox_only: bool,
+    /// The global key that starts and stops it; empty: none.
+    pub hotkey: String,
+}
+
+impl Default for Clicker {
+    fn default() -> Self {
+        Self { interval_ms: 100, button: ClickButton::Left, double: false, count: 0, point: None, roblox_only: true, hotkey: "F6".to_owned() }
+    }
+}
+
+#[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq, Default)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub enum ClickButton {
+    #[default]
+    Left,
+    Right,
+    Middle,
+}
+
+/// One of Automation's rules: when something happens, do something (`automation::Rules`).
+#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct Rule {
+    /// Made by the UI; keeps rows apart.
+    pub id: String,
+    pub enabled: bool,
+    pub when: RuleWhen,
+    pub then: RuleThen,
+    /// Unix ms it last fired; a rule waits `automation::RULE_COOLDOWN_MIN` before firing again.
+    #[serde(default)]
+    pub last_fired: Option<i64>,
+    /// The weekdays it may fire on, as `Schedule::days` (bit 0 Sunday .. bit 6 Saturday); 0: every day.
+    #[serde(default)]
+    pub days: u8,
+    /// The minutes of the day it may fire between (`from_min` to `to_min`, across midnight when
+    /// `to_min` is earlier); equal: all day.
+    #[serde(default)]
+    pub from_min: u16,
+    #[serde(default)]
+    pub to_min: u16,
+}
+
+/// What sets a rule off.
+#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq, Eq)]
+#[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
+#[ts(export)]
+pub enum RuleWhen {
+    /// Clients crashed or stopped responding `count` times within `minutes` (since it last fired).
+    Crashes { count: u16, minutes: u16 },
+    /// Roblox disconnected clients `count` times within `minutes` (since it last fired).
+    Disconnects { count: u16, minutes: u16 },
+    /// Fewer than `count` clients are running (starting, joining or in game).
+    FewerClients { count: u16 },
+    /// A Roblox group (community) posted a new shout; `name` is shown.
+    GroupShout { group_id: i64, name: String },
+    /// The PC has had no mouse or keyboard input for `minutes` (fires as you go away, once).
+    Away { minutes: u16 },
+    /// The PC went on battery (`battery`) or back to the charger (fires on the change).
+    Power { battery: bool },
+}
+
+/// What a rule does.
+#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq, Eq)]
+#[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
+#[ts(export)]
+pub enum RuleThen {
+    /// Tells you (a notice, Discord and phone alerts when set up).
+    Notify,
+    /// Launches a favourite's accounts that aren't running, as the tray does.
+    LaunchFavourite { favourite_id: i64 },
+    /// Asks every client to close.
+    CloseAll,
+    /// Posts your own words to the Discord webhook (instead of VoidManager's line).
+    Discord { text: String },
+    /// Switches another rule on or off (`rule_id`).
+    SetRule { rule_id: String, enabled: bool },
+    /// Starts a program (.exe, .bat or .cmd). Runs only once approved on this PC
+    /// (`rule_approve_run`); a new or changed path needs approving again.
+    Run {
+        path: String,
+        #[serde(default)]
+        approved: bool,
+    },
+}
+
+/// What a schedule does.
+#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq, Eq)]
+#[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
+#[ts(export)]
+pub enum ScheduleAction {
+    /// Launches a favourite with its accounts that aren't running yet, as the tray does.
+    LaunchFavourite { favourite_id: i64 },
+    /// Asks every client to close.
+    CloseAll,
+    /// Ends every Roblox process at once (Stop all).
+    KillAll,
+    /// Moves every running client to another server of the game it is in.
+    ServerHop,
+    /// Sends a short report (clients running, playtime and crashes today) to Discord and here.
+    Report,
+    /// Closes the clients of a favourite's accounts (with a launch of another: rotation shifts).
+    CloseFavourite { favourite_id: i64 },
+    /// Reports a game's players online and visits (yours, say) to Discord and here.
+    GameStats { place_id: i64 },
+}
+
+/// What VoidManager does when a game your clients are in publishes an update (`automation`).
+#[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq, Default)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub enum UpdateWatch {
+    /// Nothing is checked.
+    Off,
+    /// You are told (a notice, and Discord when set up).
+    #[default]
+    Notify,
+    /// You are told, and those clients move to a fresh server (old ones close on an update anyway).
+    Hop,
+}
+
+/// One of Automation's follows: whenever this Roblox user joins a game, the accounts follow them
+/// into their server (Roblox's own join-a-player, so their privacy settings decide).
+#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct Follow {
+    /// Made by the UI; keeps rows apart.
+    pub id: String,
+    pub enabled: bool,
+    /// The Roblox user followed.
+    pub user_id: i64,
+    /// Their name when the follow was made (shown; the id is what counts).
+    pub username: String,
+    /// The accounts sent after them, in launch order.
+    pub account_ids: Vec<i64>,
+    /// Accounts already playing elsewhere are closed and sent too; off: only idle ones go.
+    pub move_running: bool,
+    /// Also tells you (a notice, and Discord when set up) each time they join a game; with no
+    /// accounts, a follow only tells.
+    #[serde(default)]
+    pub notify: bool,
+    /// More players for a group follow: whichever of them (`user_id` first) is in a game is
+    /// followed, staying with the one already followed while they stay.
+    #[serde(default)]
+    pub also: Vec<FollowUser>,
+}
+
+/// Another player a group follow watches (`Follow::also`).
+#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct FollowUser {
+    pub user_id: i64,
+    pub username: String,
+}
+
+/// What a Roblox log clean-up deleted (`logs_clean`).
+#[derive(Serialize, TS, Clone, Copy, Debug, PartialEq, Eq, Default)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct LogsCleaned {
+    pub files: u32,
+    #[ts(type = "number")]
+    pub bytes: u64,
+}
+
+#[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+#[ts(export)]
+pub enum Subscription {
+    None,
+    /// Legacy Premium (no longer sold since 2026-04-30).
+    Premium,
+    /// Roblox Plus.
+    Plus,
+}
+
+#[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub enum PresenceKind {
+    Offline,
+    Online,
+    InGame,
+    Studio,
+    Unknown,
+}
+
+impl PresenceKind {
+    /// presence.roblox.com `userPresenceType`.
+    pub fn from_code(code: i64) -> Self {
+        match code {
+            0 => Self::Offline,
+            1 => Self::Online,
+            2 => Self::InGame,
+            3 => Self::Studio,
+            other => {
+                log::debug!("unrecognised presence code {other}");
+                Self::Unknown
+            }
+        }
+    }
+}
+
+/// What Roblox shows about where a user is. Game fields are `None` when the viewer
+/// is not allowed to see them.
+#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct Presence {
+    pub kind: PresenceKind,
+    /// Game name when in game, else e.g. "Website".
+    pub last_location: Option<String>,
+    pub place_id: Option<i64>,
+    pub root_place_id: Option<i64>,
+    pub universe_id: Option<i64>,
+    /// The server (job) id.
+    pub game_id: Option<String>,
+}
+
+/// Where a Roblox user is, as one of your accounts sees it (`users_presence`).
+#[derive(Serialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct UserWhere {
+    pub user_id: i64,
+    pub presence: Presence,
+}
+
+#[derive(Serialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct AccountPresence {
+    pub account_id: i64,
+    pub presence: Presence,
+}
+
+#[derive(Serialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct Headshot {
+    pub account_id: i64,
+    pub url: String,
+}
+
+/// The account info panel. Each part is `None` when Roblox did not answer for it;
+/// `unavailable` names those parts for the UI.
+#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct AccountInfo {
+    pub account_id: i64,
+    pub user_id: i64,
+    pub username: String,
+    pub display_name: String,
+    pub description: String,
+    /// ISO 8601 account creation time.
+    pub created: Option<String>,
+    pub is_banned: bool,
+    pub verified_badge: bool,
+    pub headshot_url: Option<String>,
+    pub robux: Option<i64>,
+    pub subscription: Option<Subscription>,
+    pub friends: Option<i64>,
+    pub followers: Option<i64>,
+    pub following: Option<i64>,
+    pub email_verified: Option<bool>,
+    /// Enabled 2-step methods ("Email", "Authenticator", ...); empty = 2SV off.
+    pub two_step_methods: Option<Vec<String>>,
+    /// The account seen with its own cookie.
+    pub presence: Option<Presence>,
+    /// Unix ms.
+    pub fetched_at: i64,
+    pub unavailable: Vec<String>,
+}
+
+#[derive(Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+#[ts(export)]
+pub enum ConflictPolicy {
+    /// Keep the account already stored.
+    Skip,
+    /// Overwrite cookie and details with the backup's.
+    Replace,
+}
+
+#[derive(Serialize, TS, Clone, Debug, Default, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct ImportReport {
+    pub added: u32,
+    pub updated: u32,
+    pub skipped: u32,
+    /// Cookies Roblox refused, or entries without one.
+    pub failed: u32,
+    /// A backup's settings were asked for and it had some: whether they were applied.
+    pub settings: Option<bool>,
+    /// Secret-free description of each failed entry (e.g. `"Cookie #3: ..."` or `"user: ..."`).
+    #[serde(default)]
+    pub failures: Vec<String>,
+}
+
+/// What "Export cookies" wrote (`cookie_export`).
+#[derive(Serialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct CookieExport {
+    /// The file, selected in Explorer.
+    pub path: String,
+    pub count: u32,
+    /// Accounts whose cookie couldn't be read.
+    pub skipped: u32,
+    /// Unix ms when VoidManager deletes it.
+    pub deletes_at: i64,
+}
+
+/// What "make friends" did, counted in pairs of accounts.
+#[derive(Serialize, TS, Clone, Debug, Default, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct FriendReport {
+    pub added: u32,
+    pub already: u32,
+    pub failed: u32,
+    /// Accounts Roblox asked to solve a captcha (on roblox.com) before sending requests.
+    pub challenged: Vec<i64>,
+}
+
+/// Where to launch. Ids are numbers; codes stay strings (link codes can be 25-32 digits).
+#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq, Eq)]
+#[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
+#[ts(export)]
+pub enum LaunchTarget {
+    /// A game (its start place); `launch_data` ≤ 200 bytes goes to the game.
+    Place { place_id: i64, launch_data: Option<String> },
+    /// One server (job) of a place.
+    Server { place_id: i64, job_id: String },
+    /// Private server via its link code (classic `?privateServerLinkCode=` links).
+    PrivateLink { place_id: i64, link_code: String },
+    /// Private server via its access code (a GUID).
+    PrivateAccess { place_id: i64, access_code: String },
+    /// `roblox.com/share?code=..&type=..`: resolved with the launching account's cookie.
+    ShareLink { code: String, link_type: String },
+    /// `roblox.com/share?code=..&v=v2`.
+    ShareLinkV2 { code: String },
+    /// A game named by universe; launched at its root place.
+    Universe { universe_id: i64 },
+    /// Join whatever server this user is in.
+    FollowUser { user_id: i64 },
+}
+
+/// What `target_parse` made of pasted text.
+#[derive(Serialize, TS, Clone, Debug, PartialEq, Eq)]
+#[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
+#[ts(export)]
+pub enum ParsedInput {
+    Target { target: LaunchTarget },
+    /// A bare job id: the UI must ask for the place.
+    JobIdOnly { job_id: String },
+    /// `@name` or a bare username: look it up, then follow.
+    Username { name: String },
+    Invalid { reason: String },
+    Unsupported { reason: String },
+}
+
+#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct Favourite {
+    pub id: i64,
+    pub name: String,
+    pub target: LaunchTarget,
+    /// Accounts a one-click (or tray) launch uses.
+    pub account_ids: Vec<i64>,
+    pub in_tray: bool,
+    pub sort_order: i64,
+    pub options: FavouriteOptions,
+}
+
+/// How a favourite launches besides where: what a one-click, tray or hotkey launch uses, and what
+/// picking it in Play sets.
+#[derive(Serialize, Deserialize, TS, Clone, Debug, Default, PartialEq, Eq)]
+#[serde(rename_all = "camelCase", default)]
+#[ts(export)]
+pub struct FavouriteOptions {
+    /// How several accounts share or spread over servers; None: as a favourite always did (the
+    /// first account picks the server from the tray, each on its own from Home).
+    pub same_server: Option<SameServer>,
+    /// The FPS cap of its launches (5..=360); None: each account's own, else the default.
+    pub fps_cap: Option<u32>,
+    /// Groups whose accounts launch with it too, besides `account_ids`: whoever is in them then.
+    pub group_ids: Vec<i64>,
+    /// A system-wide key combination that launches it, like "Ctrl+Alt+1"; "" for none.
+    pub hotkey: String,
+    /// Another go for an account whose launch or join fails; None: no retries.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub retry: Option<Retry>,
+}
+
+/// More tries for a batch account whose launch fails or whose client ends before it reaches a
+/// game (within the batch's 30 s wait for it).
+#[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[serde(rename_all = "camelCase", default)]
+#[ts(export)]
+pub struct Retry {
+    /// Tries after the first, 0..=5.
+    pub tries: u8,
+    /// Seconds between tries, 5..=300.
+    pub wait_s: u32,
+}
+
+impl Retry {
+    pub fn clamped(self) -> Self {
+        Retry { tries: self.tries.min(5), wait_s: self.wait_s.clamp(5, 300) }
+    }
+}
+
+#[derive(Deserialize, TS, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct FavouriteInput {
+    #[ts(optional)]
+    pub id: Option<i64>,
+    pub name: String,
+    pub target: LaunchTarget,
+    pub account_ids: Vec<i64>,
+    pub in_tray: bool,
+    /// Left out: an edit keeps what the favourite has, a new one gets the defaults.
+    #[ts(optional)]
+    pub options: Option<FavouriteOptions>,
+}
+
+/// Someone an account can join: a friend online on Roblox, or another stored account.
+#[derive(Serialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct JoinCandidate {
+    pub user_id: i64,
+    pub username: String,
+    pub display_name: String,
+    /// Set when this is one of the stored accounts.
+    pub account_id: Option<i64>,
+    pub presence: Presence,
+}
+
+#[derive(Serialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct UserRef {
+    pub user_id: i64,
+    pub username: String,
+    pub display_name: String,
+}
+
+/// A client VoidManager started.
+#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct LaunchInfo {
+    pub account_id: i64,
+    /// Process id of what was started (the Roblox client, or a bootstrapper such as Bloxstrap).
+    pub pid: u32,
+    /// The `browsertrackerid` this launch used; the client's log names it.
+    pub browser_tracker_id: i64,
+    /// The place it was sent to, when known before the client starts.
+    pub place_id: Option<i64>,
+    /// Unix ms.
+    pub started_at: i64,
+    /// True when a bootstrapper (not RobloxPlayerBeta.exe) handled the launch.
+    pub via_bootstrapper: bool,
+    /// Something the user should know (expired share link, launch data left out).
+    pub warning: Option<String>,
+    /// This launch's own FPS cap, used instead of the account's and the default; None: those.
+    pub fps_cap: Option<u32>,
+    /// Start time of `pid` (Unix s, 0: already gone), so a reused PID is never taken for it.
+    #[serde(skip)]
+    #[ts(skip)]
+    pub pid_start: Option<u64>,
+}
+
+#[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub enum InstanceState {
+    /// Process started, its log not found yet.
+    Starting,
+    /// Log found; joining a server.
+    Joining,
+    InGame,
+    /// Lost the server (kick, shutdown, network); the client may still be open.
+    Disconnected,
+    Exited,
+}
+
+/// A Roblox client VoidManager started and is following.
+#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct Instance {
+    pub id: String,
+    pub account_id: i64,
+    pub pid: u32,
+    pub state: InstanceState,
+    pub target: LaunchTarget,
+    pub place_id: Option<i64>,
+    pub job_id: Option<String>,
+    /// Unix ms.
+    pub started_at: i64,
+    pub ended_at: Option<i64>,
+    pub via_bootstrapper: bool,
+    /// Why it ended or what went wrong: "Closed", "Replaced by another Roblox client",
+    /// "Signed in as another account", "Roblox wants a human check", ...
+    pub note: Option<String>,
+    /// How many auto-rejoins led to this client (0: launched by the user).
+    pub rejoins: u32,
+    pub limits: Limits,
+    /// Anti-AFK presses keys in it (when on in Settings); false: opted out.
+    pub anti_afk: bool,
+    /// Unix ms of its last anti-AFK key press.
+    pub afk_at: Option<i64>,
+    /// Held to `Settings.mem_throttle`'s CPU cap: its memory is over that limit.
+    pub throttled: bool,
+    /// Its window was made small by VoidManager (`instance_micro`, `instances_tile`); "Normal size"
+    /// puts it back.
+    pub micro: bool,
+    /// The client size it was made small at, when not the Settings tiny size (a window-layout cell):
+    /// the tiny sweep keeps it at that, also after VoidManager restarts.
+    #[serde(default)]
+    #[ts(skip)]
+    pub micro_size: Option<(u32, u32)>,
+    /// The FPS cap its launch asked for (`LaunchInfo::fps_cap`); a rejoin uses it again.
+    pub fps_cap: Option<u32>,
+    /// VoidManager is working on relaunching it (`instances::rejoin`). Not kept over a restart of VoidManager.
+    #[serde(default, skip_deserializing)]
+    pub relaunching: bool,
+    /// Why that relaunch has to wait, while it does.
+    #[serde(default, skip_deserializing)]
+    pub relaunch_problem: Option<String>,
+    /// Its note is "Signed in as another account", "Roblox wants a human check" or "Roblox refused
+    /// the sign-in (error 403)" (the note itself is translated, so the UI can't match its text).
+    #[serde(default)]
+    pub sign_in_problem: bool,
+    /// What it really has now, settings' limits included (`limits` is only what was set on it).
+    #[serde(default, skip_deserializing)]
+    pub applied_limits: Limits,
+    /// The user took control of it ("Take control"): until it closes or is given back, VoidManager doesn't
+    /// rejoin, restart, close, press anti-AFK keys in, limit or lay it out.
+    #[serde(default)]
+    pub held: bool,
+}
+
+/// What Windows holds one client to (instances::limits). Lasts as long as the client.
+#[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[serde(rename_all = "camelCase", default)]
+#[ts(export)]
+pub struct Limits {
+    /// Hard cap on its CPU time, in percent of the whole machine (1-100); None: no cap.
+    pub cpu_cap: Option<u8>,
+    /// Efficiency mode: EcoQoS and below-normal priority, as Task Manager's.
+    pub eco: bool,
+    /// Trim its working set every this many minutes (0: never); None: `Settings.trim_every_min`.
+    pub trim_every_min: Option<u32>,
+    /// The CPU cores it may run on, one bit each (the first 53 cores: a JS number); None: all
+    /// (or its share with `Settings.auto_spread`).
+    #[ts(type = "number | null")]
+    pub affinity: Option<u64>,
+}
+
+/// How busy the whole PC is (`system_usage`), sampled at most every 2 s.
+#[derive(Serialize, TS, Clone, Copy, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct SystemUsage {
+    /// Of all cores; None on the first sample, which has nothing to compare with.
+    pub cpu_pct: Option<f64>,
+    pub mem_used_mb: f64,
+    pub mem_total_mb: f64,
+}
+
+/// What one running client uses (`instances_metrics`), sampled at most every 2 s.
+#[derive(Serialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct ClientMetrics {
+    pub instance_id: String,
+    pub pid: u32,
+    /// Percent of the whole machine since the previous sample (None on the first one).
+    pub cpu_pct: Option<f64>,
+    /// Private working set (Task Manager's Memory column, what a trim lowers), MB.
+    pub memory_mb: f64,
+    /// Private bytes (Task Manager's Commit size, what a leak grows and the memory limits watch), MB.
+    pub private_mb: f64,
+    /// Disk and network reads and writes, bytes per second since the previous sample.
+    pub read_bps: Option<f64>,
+    pub write_bps: Option<f64>,
+    /// Use of its busiest GPU engine (Task Manager's GPU column), percent (None when Windows can't say).
+    pub gpu_pct: Option<f64>,
+    /// Dedicated GPU memory, MB (None when Windows can't say).
+    pub gpu_mem_mb: Option<f64>,
+}
+
+/// The Roblox bandwidth limit (`bandwidth_status`).
+#[derive(Serialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct BandwidthStatus {
+    /// The setting: what was last applied (0: none).
+    pub kbps: u32,
+    /// The policy VoidManager set is in force: applied since Windows last started.
+    pub active: bool,
+}
+
+#[derive(Serialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct MultiInstanceStatus {
+    /// The setting.
+    pub enabled: bool,
+    /// The lock is actually held.
+    pub active: bool,
+    pub protect_shared_login: bool,
+    /// PIDs of Roblox processes that stop the lock from being taken.
+    pub blocked_by: Vec<u32>,
+    pub message: Option<String>,
+}
+
+// ---------- M5: bulk launch ----------
+
+/// How a bulk launch places its accounts: all in one server, or each in a different one
+/// (public-game targets only; targets that already name one server ignore it).
+#[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq, Default)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub enum SameServer {
+    /// Each account is matched by Roblox on its own.
+    #[default]
+    Off,
+    /// Choose one server with room for everyone from the server list, then send each account
+    /// to it (`RequestGameJob`).
+    PickFirst,
+    /// Launch the first account normally, read its server from its client log (presence as a
+    /// fallback), send the rest there.
+    FollowFirst,
+    /// Each account to a private server it owns of the game; one without goes `RandomPublic`.
+    OwnPrivate,
+    /// Each account to a different public server with room, picked at random from the list.
+    RandomPublic,
+    /// Each account to a different public server with room, the closest first (`BestLatency`).
+    Closest,
+    /// Each account to a different public server with room, the most players first.
+    MostFull,
+    /// Each account to a different public server with room, the fewest players first.
+    MostEmpty,
+}
+
+impl SameServer {
+    /// Each account in a different server.
+    pub fn spreads(self) -> bool {
+        matches!(self, Self::OwnPrivate | Self::RandomPublic | Self::Closest | Self::MostFull | Self::MostEmpty)
+    }
+}
+
+#[derive(Deserialize, TS, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct BulkRequest {
+    /// Launch order.
+    pub account_ids: Vec<i64>,
+    pub target: LaunchTarget,
+    /// Wait between launches; clamped to 2 000..=60 000, ±1 s jitter is added.
+    pub delay_ms: u32,
+    pub same_server: SameServer,
+    /// FPS cap for each of these launches, instead of each account's and the default; None:
+    /// those.
+    #[serde(default)]
+    pub fps_cap: Option<u32>,
+    /// Tries again when an account's launch or join fails (a favourite's `retry`); None: once.
+    #[serde(default)]
+    #[ts(optional)]
+    pub retry: Option<Retry>,
+}
+
+/// One account's progress. After `Starting` it mirrors its client (`Instance`).
+#[derive(Serialize, TS, Clone, Debug, PartialEq)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+#[ts(export)]
+pub enum BulkStage {
+    Queued,
+    /// Resolving the target / getting the ticket.
+    Ticket,
+    /// The client was started; its log isn't bound yet.
+    Starting,
+    Joining,
+    InGame,
+    /// Disconnected, and its account allows that (`allow_disconnect`).
+    Done,
+    Failed { message: String },
+    Cancelled,
+}
+
+#[derive(Serialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct BulkItem {
+    pub account_id: i64,
+    /// The Roblox user the account was when the batch started (account ids are reused).
+    pub user_id: i64,
+    pub stage: BulkStage,
+    /// The tracked client, once started.
+    pub instance_id: Option<String>,
+}
+
+/// The whole batch; `bulk://progress` carries it on every change.
+#[derive(Serialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct BulkProgress {
+    pub batch_id: String,
+    pub target: LaunchTarget,
+    pub same_server: SameServer,
+    pub delay_ms: u32,
+    /// The server everyone is sent to, once known.
+    pub job_id: Option<String>,
+    pub items: Vec<BulkItem>,
+    /// Why the batch stopped early ("Cancelled", a challenge, a wrong account); None while it
+    /// runs and after a normal finish.
+    pub stopped: Option<String>,
+    /// No more launches or stage changes will come.
+    pub done: bool,
+    /// Something the user should know (no server had room, the first account's server
+    /// couldn't be read, ...).
+    pub note: Option<String>,
+    /// Held before the next launch (`bulk_pause`); clients already started carry on.
+    pub paused: bool,
+    /// The items still to launch (indexes into `items`), next first; `bulk_reorder` changes it.
+    pub queue: Vec<u32>,
+}
+
+// ---------- M5/M6: servers ----------
+
+#[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub enum ServerOrder {
+    OccupancyDesc,
+    OccupancyAsc,
+    /// Needs a cookie.
+    Recommended,
+    /// Needs a cookie.
+    BestLatency,
+}
+
+/// One public server. Roblox may leave anything but id / maxPlayers / playing out.
+#[derive(Serialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct GameServer {
+    /// The job id (a GUID).
+    pub id: String,
+    pub playing: i32,
+    pub max_players: i32,
+    pub fps: Option<f64>,
+    pub ping: Option<i64>,
+    pub friend_count: Option<i32>,
+}
+
+#[derive(Serialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct ServerPage {
+    pub servers: Vec<GameServer>,
+    /// Opaque; None on the last page.
+    pub next_cursor: Option<String>,
+}
+
+// ---------- M6: server browser ----------
+
+/// What the Servers view shows about a game.
+#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct GameInfo {
+    /// The place that was asked about (may differ from the root place).
+    pub place_id: i64,
+    pub universe_id: i64,
+    pub root_place_id: i64,
+    pub name: String,
+    pub creator: String,
+    pub playing: i64,
+    pub visits: i64,
+    pub max_players: i32,
+    /// 150×150 icon on *.rbxcdn.com, when Roblox has one.
+    pub icon_url: Option<String>,
+    /// The game sells private servers.
+    pub private_servers: bool,
+}
+
+/// One private server of a place, as one account sees it.
+#[derive(Serialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct PrivateServer {
+    pub vip_server_id: i64,
+    pub name: String,
+    pub owner_id: Option<i64>,
+    pub owner_name: Option<String>,
+    pub playing: i32,
+    pub max_players: i32,
+    /// The running server's job id, when it runs.
+    pub job_id: Option<String>,
+    /// Only when this account can join it (launch with `LaunchTarget::PrivateAccess`).
+    pub access_code: Option<String>,
+}
+
+#[derive(Serialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct PrivateServerPage {
+    pub servers: Vec<PrivateServer>,
+    /// Opaque; None on the last page.
+    pub next_cursor: Option<String>,
+    /// Roblox says this account may not join servers of this game (`gameJoinRestricted`).
+    pub join_restricted: bool,
+}
+
+// ---------- M7 ----------
+
+/// The Roblox client VoidManager would start.
+#[derive(Serialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct RobloxClient {
+    /// None when Roblox isn't installed.
+    pub path: Option<String>,
+    /// A bootstrapper (e.g. Bloxstrap) handles launches; it keeps Roblox up to date itself, so
+    /// VoidManager never updates or installs over it.
+    pub bootstrapper: bool,
+    /// The installed version: the `Versions\version-…` folder the client is in. None when not
+    /// installed, for a bootstrapper, or a client outside such a folder.
+    pub version: Option<String>,
+    /// Roblox's live version (`clientVersionUpload`), once checked (at start, every 30 min).
+    pub latest: Option<String>,
+    /// Both versions are known and differ (`launcher::update::outdated`).
+    pub outdated: bool,
+}
+
+/// What a default Roblox launcher is (`launcher::links`).
+#[derive(Serialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub enum LauncherKind {
+    Roblox,
+    /// Bloxstrap, Fishstrap and the like: VoidManager launches through it.
+    Bootstrapper,
+    /// VoidManager opens Roblox's links itself.
+    Roacc,
+}
+
+/// A program that can open Roblox's links (`roblox-player:` and `roblox:`).
+#[derive(Serialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct RobloxLauncher {
+    pub kind: LauncherKind,
+    /// "Roblox", "VoidManager", or the bootstrapper's file name ("Bloxstrap").
+    pub name: String,
+    pub path: String,
+    /// It opens the links now.
+    pub current: bool,
+}
+
+/// VoidManager's own version and a newer published release, once found (`self_update`).
+#[derive(Serialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct AppUpdate {
+    pub current: String,
+    /// The newer version (`x.y.z`); None when up to date or not checked yet.
+    pub available: Option<String>,
+}
+
+/// Where a News item comes from (`news`). Roblox client updates are the UI's own, from `roblox_client`.
+#[derive(Serialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub enum NewsSource {
+    Roacc,
+    Devforum,
+    Newsroom,
+}
+
+/// One item of Home's News tab.
+#[derive(Serialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct NewsItem {
+    /// The same on every fetch: what "read" is kept by.
+    pub id: String,
+    pub source: NewsSource,
+    pub title: String,
+    /// Plain text; a VoidManager release's notes as Markdown.
+    pub summary: String,
+    /// Rebuilt from ids and slugs on the source's own host, never taken as given.
+    pub url: String,
+    /// RFC 3339, or `YYYY-MM` where the source names only the month (the newsroom).
+    pub published: String,
+    /// A VoidManager release's version (`x.y.z`).
+    pub version: Option<String>,
+}
+
+/// Newest first; a source that couldn't be read is left out and named in `failed`.
+#[derive(Serialize, TS, Clone, Debug, PartialEq, Default)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct News {
+    pub items: Vec<NewsItem>,
+    pub failed: Vec<NewsSource>,
+}
+
+/// Who sponsors VoidManager now (`extras`): plain text. Its link is VoidManager's own, never taken from here.
+#[derive(Serialize, TS, Clone, Debug, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct Sponsor {
+    pub name: String,
+    pub text: String,
+}
+
+/// What VoidManager's site says beyond the app itself (`extras`); empty when it couldn't be read.
+#[derive(Serialize, TS, Clone, Debug, Default, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct Extras {
+    pub sponsor: Option<Sponsor>,
+    /// The names of those who support VoidManager, as listed.
+    pub supporters: Vec<String>,
+}
+
+/// Where `roblox_install` is (`roblox://install`).
+#[derive(Serialize, TS, Clone, Debug, PartialEq)]
+#[serde(tag = "stage", rename_all = "camelCase")]
+#[ts(export)]
+pub enum InstallProgress {
+    Downloading { percent: u8 },
+    /// Checking the installer's Authenticode signature.
+    Verifying,
+    /// Roblox's installer runs.
+    Installing,
+    Done,
+    Error { message: String },
+}
+
+/// Where VoidManager keeps its data.
+#[derive(Serialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct DataDir {
+    pub path: String,
+    /// Set for test runs (`VOIDMANAGER_DATA_DIR`): moving is not offered.
+    pub overridden: bool,
+}
+
+/// Why a client ended badly (`crashes_list`).
+#[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub enum CrashKind {
+    /// Ended without VoidManager closing it and without a disconnect in its log.
+    Crash,
+    /// Roblox disconnected it (kick, shutdown, connection lost).
+    Disconnect,
+    /// Its window stopped responding.
+    Hang,
+    /// VoidManager restarted it: its memory stayed over `Settings.mem_restart_mb`.
+    Mem,
+    /// VoidManager restarted it: it had run for `Settings.restart_every_h`.
+    Timed,
+}
+
+impl CrashKind {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Crash => "crash",
+            Self::Disconnect => "disconnect",
+            Self::Hang => "hang",
+            Self::Mem => "mem",
+            Self::Timed => "timed",
+        }
+    }
+
+    pub fn parse(s: &str) -> Self {
+        match s {
+            "disconnect" => Self::Disconnect,
+            "timed" => Self::Timed,
+            "hang" => Self::Hang,
+            "mem" => Self::Mem,
+            "crash" => Self::Crash,
+            other => {
+                log::debug!("unrecognised crash kind {other:?}");
+                Self::Crash
+            }
+        }
+    }
+}
+
+/// One of Roblox's Charts lists (Top Trending, Up-and-Coming, ...), for Browse's Popular.
+#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct GameSort {
+    pub id: String,
+    /// As Roblox names it (in English).
+    pub name: String,
+    pub games: Vec<PopularGame>,
+}
+
+#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct PopularGame {
+    pub universe_id: i64,
+    pub root_place_id: i64,
+    pub name: String,
+    pub playing: i64,
+    pub up_votes: i64,
+    pub down_votes: i64,
+    /// On Roblox's CDN; None when it has none yet.
+    pub icon_url: Option<String>,
+}
+
+/// A game's numbers for its details panel (`game_stats`). A part that is None didn't answer.
+#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct GameStats {
+    pub universe_id: i64,
+    pub playing: i64,
+    pub visits: i64,
+    pub favourites: i64,
+    pub max_players: i32,
+    /// ISO 8601, as Roblox sends them.
+    pub created: Option<String>,
+    pub updated: Option<String>,
+    pub genre: Option<String>,
+    pub subgenre: Option<String>,
+    pub up_votes: Option<i64>,
+    pub down_votes: Option<i64>,
+    pub passes: Option<Vec<GamePass>>,
+    pub badges: Option<Vec<GameBadge>>,
+    /// The list goes on past what was read (more than 500, or Roblox stopped answering).
+    pub more_passes: bool,
+    pub more_badges: bool,
+    pub age_rating: Option<AgeRating>,
+    /// "MorphToR6", "MorphToR15" or "PlayerChoice", as Roblox says it.
+    pub avatar_type: Option<String>,
+    /// Anyone may copy it in Studio.
+    pub copying: Option<bool>,
+    /// Places in the game (its start place and sub-places).
+    pub places: Option<i64>,
+    /// About how many servers run now: players over server size, rounded up.
+    pub servers: Option<i64>,
+    /// Members of the group that made it.
+    pub group_members: Option<i64>,
+    pub archived: Option<bool>,
+}
+
+/// A game's age rating ("Mild", from 9 up) and why.
+#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct AgeRating {
+    /// Roblox's own words, in English.
+    pub label: String,
+    pub minimum_age: Option<i64>,
+    /// "Violence (Repeated/Mild)", …
+    pub descriptors: Vec<String>,
+}
+
+/// A Roblox player's profile numbers for Browse's player details (`player_stats`). A part that
+/// is None didn't answer.
+#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct PlayerStats {
+    pub user_id: i64,
+    pub name: String,
+    pub display_name: String,
+    pub verified: bool,
+    pub banned: bool,
+    /// ISO 8601.
+    pub created: Option<String>,
+    pub headshot_url: Option<String>,
+    pub friends: Option<i64>,
+    pub followers: Option<i64>,
+    pub following: Option<i64>,
+    /// As the Browse account sees it: where they play only when Roblox tells that account.
+    pub presence: Option<PlayerPresence>,
+    pub groups: Option<Vec<PlayerGroup>>,
+    pub badges: Option<Vec<RobloxBadge>>,
+    pub games: Option<Vec<PlayerGame>>,
+    /// They made more games than were read.
+    pub more_games: bool,
+}
+
+#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct PlayerPresence {
+    /// 0 offline, 1 website, 2 in a game, 3 in Studio.
+    pub kind: i64,
+    /// The game's name, when Roblox tells.
+    pub place: Option<String>,
+}
+
+#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct PlayerGroup {
+    pub id: i64,
+    pub name: String,
+    pub role: String,
+    /// The role's rank: 255 is the owner.
+    pub rank: i64,
+    pub members: i64,
+}
+
+/// A Roblox badge (Veteran, Friendship, …) a player holds.
+#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct RobloxBadge {
+    pub id: i64,
+    pub name: String,
+    pub image_url: Option<String>,
+}
+
+/// A public game a player made.
+#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct PlayerGame {
+    pub universe_id: i64,
+    pub place_id: i64,
+    pub name: String,
+    pub visits: i64,
+}
+
+/// A player's limiteds (`player_value`): `private` when their inventory is hidden.
+#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct PlayerValue {
+    pub private: bool,
+    /// Another count was running and none was kept: nothing to show yet.
+    pub busy: bool,
+    pub value: Option<AccountValue>,
+}
+
+#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct GamePass {
+    pub id: i64,
+    pub name: String,
+    /// Robux; None: off sale.
+    pub price: Option<i64>,
+    pub icon_url: Option<String>,
+}
+
+#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct GameBadge {
+    pub id: i64,
+    pub name: String,
+    pub awarded: i64,
+    pub awarded_yesterday: i64,
+    /// The share of players who won it, 0..1 (Roblox's "win rate"; 0 when it has none).
+    pub win_rate: f64,
+    pub icon_url: Option<String>,
+}
+
+/// An account's limiteds, as last counted (`account_value`).
+#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct AccountValue {
+    /// Copies held.
+    pub count: u32,
+    /// Robux: RAP of every copy.
+    pub rap: i64,
+    /// Robux: each copy at its Rolimons value, else its RAP. None without Rolimons values.
+    pub value: Option<i64>,
+    /// The most valuable, highest first (at most 10).
+    pub top: Vec<LimitedItem>,
+    /// Not every copy was counted (the inventory is bigger than VoidManager reads, or Roblox stopped answering).
+    pub partial: bool,
+    /// Unix ms.
+    pub fetched_at: i64,
+}
+
+#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct LimitedItem {
+    pub asset_id: i64,
+    pub name: String,
+    pub copies: u32,
+    /// Each.
+    pub rap: i64,
+    pub rolimons: Option<RolimonsItem>,
+}
+
+/// What Rolimons says about a limited (`rolimons::parse`).
+#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct RolimonsItem {
+    pub name: String,
+    /// Robux, Rolimons' copy of Roblox's RAP; None: none.
+    pub rap: Option<i64>,
+    /// Robux; None: not valued.
+    pub value: Option<i64>,
+    /// 0 Terrible .. 4 Amazing.
+    pub demand: Option<u8>,
+    /// 0 Lowering, 1 Unstable, 2 Stable, 3 Raising, 4 Fluctuating.
+    pub trend: Option<u8>,
+    /// Its RAP is pushed above what it's worth.
+    pub projected: bool,
+    pub hyped: bool,
+    pub rare: bool,
+    pub acronym: Option<String>,
+}
+
+/// Browse › Limiteds (`market_items`): every limited Rolimons lists.
+#[derive(Serialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct Market {
+    /// Unix ms the list was downloaded; None: there is none (Rolimons couldn't be reached).
+    pub fetched_at: Option<i64>,
+    /// Asset id and what Rolimons says about it.
+    pub items: Vec<(i64, RolimonsItem)>,
+}
+
+/// One account's time in one place (`Db::playtime`), from the clients VoidManager followed.
+#[derive(Serialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct PlaytimeRow {
+    pub account_id: i64,
+    pub place_id: i64,
+    /// In a game, not teleporting.
+    pub ms: i64,
+    /// Unix ms.
+    pub last_played: i64,
+}
+
+/// A server an account's client reached (the newest 50 per account are kept).
+#[derive(Serialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct ServerVisit {
+    pub place_id: i64,
+    pub job_id: String,
+    /// Can't be joined by its id alone (a private server, whose code isn't kept, or wherever a
+    /// teleport led): listed only.
+    pub private: bool,
+    /// Unix ms.
+    #[ts(type = "number")]
+    pub joined_at: i64,
+}
+
+/// A server any account's client reached, once however many accounts were in it (`Db::recent_servers`).
+#[derive(Serialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct PlayedServer {
+    pub place_id: i64,
+    pub job_id: String,
+    /// As `ServerVisit::private`: listed only.
+    pub private: bool,
+    /// The newest visit, Unix ms.
+    pub joined_at: i64,
+    /// The accounts that were in it.
+    pub account_ids: Vec<i64>,
+}
+
+/// An account's time in games on one local day (`Db::playtime_days`; the last 90 days are kept).
+#[derive(Serialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct PlaytimeDay {
+    pub account_id: i64,
+    /// The local date as YYYYMMDD.
+    pub day: i32,
+    pub ms: i64,
+}
+
+/// Time in one game on one local day, every account together (`Db::game_days`; 90 days kept).
+#[derive(Serialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct GameDay {
+    pub place_id: i64,
+    /// The local date as YYYYMMDD.
+    pub day: i32,
+    pub ms: i64,
+}
+
+/// Stats' rhythm: when you play (by weekday and hour) and the most clients at once each day.
+#[derive(Serialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct Rhythm {
+    pub hours: Vec<HourCell>,
+    pub peaks: Vec<DayPeak>,
+}
+
+#[derive(Serialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct HourCell {
+    /// 0 Sunday .. 6 Saturday.
+    pub weekday: u8,
+    /// 0..=23, local.
+    pub hour: u8,
+    pub ms: i64,
+}
+
+#[derive(Serialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct DayPeak {
+    /// The local date as YYYYMMDD.
+    pub day: i32,
+    pub clients: u32,
+}
+
+/// Which of an account's Robux transactions `robux_transactions` reads.
+#[derive(Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub enum RobuxKind {
+    Purchase,
+    Sale,
+    GroupPayout,
+    PremiumStipend,
+}
+
+impl RobuxKind {
+    /// Its name in Roblox's URL.
+    pub fn path(self) -> &'static str {
+        match self {
+            Self::Purchase => "Purchase",
+            Self::Sale => "Sale",
+            Self::GroupPayout => "GroupPayout",
+            Self::PremiumStipend => "PremiumStipend",
+        }
+    }
+}
+
+/// One line of an account's Robux history (`robux_transactions`).
+#[derive(Serialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct RobuxTransaction {
+    /// ISO 8601, as Roblox gave it.
+    pub created: Option<String>,
+    /// Robux: negative when spent.
+    pub amount: i64,
+    /// What it was for (an item, a pass, a game); "" when Roblox named nothing.
+    pub what: String,
+    /// The other side (a player, a group, Roblox); "" when none.
+    pub who: String,
+    pub pending: bool,
+}
+
+/// An account's Robux over its last month (`robux_totals`); a number Roblox left out is none.
+#[derive(Serialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct RobuxTotals {
+    pub incoming: Option<i64>,
+    /// Negative, as Roblox sends it.
+    pub outgoing: Option<i64>,
+    pub pending: Option<i64>,
+}
+
+/// An account's Robux and limiteds RAP on one local day, as last read that day (`Db::wealth_days`).
+#[derive(Serialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct WealthDay {
+    pub account_id: i64,
+    /// The local date as YYYYMMDD.
+    pub day: i64,
+    /// None: not read that day.
+    pub robux: Option<i64>,
+    pub rap: Option<i64>,
+}
+
+/// One account's groups and its role in each (Compare › Groups).
+#[derive(Serialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct AccountGroups {
+    pub account_id: i64,
+    pub groups: Vec<PlayerGroup>,
+    /// Roblox didn't answer for this account.
+    pub failed: bool,
+}
+
+/// How two stored accounts stand (Compare › Friends): `a` as `b`'s side sees it. Pairs that aren't
+/// friends and haven't asked are left out.
+#[derive(Serialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct FriendLink {
+    pub a: i64,
+    pub b: i64,
+    /// "friends", "sent" (a asked b) or "received" (b asked a).
+    pub status: String,
+}
+
+/// Which accounts own an item (Compare › Items).
+#[derive(Serialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct ItemOwners {
+    pub asset_id: i64,
+    /// "" when Roblox didn't say.
+    pub name: String,
+    /// Account id and whether it owns it.
+    pub owned: Vec<(i64, bool)>,
+    /// Accounts Roblox didn't answer for (or signed out).
+    pub failed: Vec<i64>,
+}
+
+/// The Robux in a group one of your accounts owns (Compare › Groups).
+#[derive(Serialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct GroupFunds {
+    pub group_id: i64,
+    pub name: String,
+    /// The account that owns it (and read its funds).
+    pub account_id: i64,
+    /// None: Roblox didn't show them.
+    pub robux: Option<i64>,
+}
+
+/// A game's badges and which accounts have each (Compare › Badges).
+#[derive(Serialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct BadgeMatrix {
+    pub universe_id: i64,
+    pub badges: Vec<GameBadge>,
+    /// Account id and the badge ids it has.
+    pub owned: Vec<(i64, Vec<i64>)>,
+    /// Accounts Roblox didn't answer for.
+    pub failed: Vec<i64>,
+}
+
+/// A friend request waiting for one of your accounts (the friend-request inbox).
+#[derive(Serialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct FriendRequest {
+    pub account_id: i64,
+    pub user_id: i64,
+    pub username: String,
+    pub display_name: String,
+    /// As Roblox sent it (ISO 8601).
+    pub sent_at: Option<String>,
+}
+
+/// Telegram and Pushover alerts as the Discord page shows them (never the tokens).
+#[derive(Serialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct PushStatus {
+    pub telegram: bool,
+    pub pushover: bool,
+    /// The Telegram chat alerts go to (not secret: the bot token is).
+    pub telegram_chat: Option<String>,
+}
+
+/// Automatic backups as Settings › Data shows them (`backup_auto`).
+#[derive(Serialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct AutoBackupStatus {
+    /// Every how many days a backup is written; 0: off.
+    pub every_days: u32,
+    /// How many automatic backups are kept in the folder (older ones are deleted).
+    pub keep: u32,
+    /// Where they go.
+    pub folder: String,
+    /// `folder` is the default one (data folder\backups).
+    pub default_folder: bool,
+    /// A backup password is stored (needed for it to run).
+    pub has_password: bool,
+    /// Unix ms of the last automatic backup that was written.
+    pub last_at: Option<i64>,
+    /// Accounts in that backup.
+    pub last_count: u32,
+    /// Why the last try failed (cleared by the next one that works).
+    pub last_error: Option<String>,
+    /// When the next is due (Unix ms; it waits for the vault to be open). None while off.
+    pub next_at: Option<i64>,
+}
+
+/// One line of the activity log: what was done with the vault and its secrets.
+#[derive(Serialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct AuditEntry {
+    pub id: i64,
+    /// Unix ms.
+    pub at: i64,
+    /// What happened, as a code the UI words (`vault.unlockFailed`, `cookie.revealed`, ...).
+    pub kind: String,
+    /// What it was about: an account's username, a count, a vault mode; "" for nothing.
+    pub detail: String,
+}
+
+/// One client that crashed, was disconnected or hung (the newest 200 are kept).
+#[derive(Serialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct Crash {
+    pub id: i64,
+    /// The `Instance` it was.
+    pub instance_id: String,
+    pub account_id: i64,
+    pub kind: CrashKind,
+    /// Unix ms it ended.
+    pub at: i64,
+    /// From launch to end.
+    pub uptime_ms: i64,
+    /// What its log said (disconnect reason, redacted to plain text), if anything.
+    pub reason: Option<String>,
+    pub place_id: Option<i64>,
+    /// Its client log was found ("Open log"); the path itself stays in the backend.
+    pub has_log: bool,
+    /// What the autopsy made of it (`autopsy::Verdict::code`); none before it is done, and for an
+    /// end VoidManager made itself.
+    pub verdict: Option<String>,
+}
+
+/// A message for the user from the backend (`app://notice`), shown as a toast.
+#[derive(Serialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct Notice {
+    pub error: bool,
+    pub message: String,
+}
+
+#[cfg(test)]
+mod remote_settings_tests {
+    use super::*;
+
+    #[test]
+    fn the_old_default_relay_loads_as_the_new_one() {
+        let old: RemoteSettings = serde_json::from_str(r#"{"enabled":true,"relayUrl":"wss://voidmanager.example/ws/remote"}"#).unwrap();
+        assert_eq!(old.relay_url, RemoteSettings::default().relay_url);
+        assert!(old.enabled);
+        let custom: RemoteSettings = serde_json::from_str(r#"{"relayUrl":"wss://relay.example/ws"}"#).unwrap();
+        assert_eq!(custom.relay_url, "wss://relay.example/ws");
+        assert!(!serde_json::to_string(&old).unwrap().contains(LEGACY_RELAY_URL));
+    }
+}

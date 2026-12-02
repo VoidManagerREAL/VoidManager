@@ -1,0 +1,162 @@
+import "./live.css";
+import { useRef, useState, type KeyboardEvent } from "react";
+import { keyName } from "../macros/steps";
+import { api, type AccountSummary, type Instance } from "../../api";
+import { useAccounts, useInstances, useSettings } from "../../data";
+import { t } from "../../i18n";
+import { requestNavigation } from "../../app/navigation";
+import { Button, IconButton } from "../../ui/Button";
+import { Input } from "../../ui/Field";
+import { Segmented } from "../../ui/controls";
+import { Icon } from "../../ui/Icon";
+import { toastError } from "../../ui/Toast";
+import { clientName } from "../dashboard/ClientCard";
+import { useThumbnail } from "../dashboard/useThumbnail";
+import type { PreviewFps } from "../dashboard/previewFps";
+import { readStored, writeStored } from "../../ui/stored";
+
+const RATES = [5, 15, 30] as const satisfies readonly PreviewFps[];
+type Rate = (typeof RATES)[number];
+const RATE_KEY = "voidmanager.liveFps";
+const SIZE_KEY = "voidmanager.liveSize";
+const SIZES = ["s", "m", "l"] as const;
+type Size = (typeof SIZES)[number];
+
+/** Live: every running client side by side, moving. Click one to play it; with the Main layout,
+ * send one to the big spot. */
+export function LiveView() {
+  const instances = (useInstances().data ?? []).filter((i) => i.state !== "exited");
+  const accounts = useAccounts().data ?? [];
+  const layout = useSettings().data?.windowLayout ?? "off";
+  const [rate, setRateState] = useState<Rate>(() => RATES.find((r) => String(r) === readStored(RATE_KEY)) ?? 15);
+  const [picked, setPicked] = useState<Set<number>>(new Set());
+  const [size, setSizeState] = useState<Size>(() => SIZES.find((s) => s === readStored(SIZE_KEY)) ?? "m");
+  const setRate = (r: Rate) => {
+    writeStored(RATE_KEY, String(r));
+    setRateState(r);
+  };
+  const setSize = (s: Size) => {
+    writeStored(SIZE_KEY, s);
+    setSizeState(s);
+  };
+  return (
+    <main className="scroll flex-1 min-w-0 page live-page">
+      <header className="live-head">
+        <div className="flex flex-col gap-1 min-w-0">
+          <h1 className="page-title">{t("app.nav.live")}</h1>
+          <p className="page-sub">{t("live.sub")}</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Segmented label={t("live.size")} value={size} options={SIZES.map((s) => ({ value: s, label: t(`live.size.${s}`) }))} onChange={setSize} />
+          <Segmented label={t("live.rate")} value={rate} options={RATES.map((r) => ({ value: r, label: t("dashboard.fps", { fps: r }) }))} onChange={setRate} />
+          <Button size="md" icon="layoutSide" onClick={() => void api.overlayToggle().catch(toastError)}>
+            {t("live.overlay")}
+          </Button>
+          {instances.length > 1 && (
+            <Button size="md" icon="grid" onClick={() => void api.instancesTile(false).catch(toastError)}>
+              {t("live.tile")}
+            </Button>
+          )}
+        </div>
+      </header>
+      {instances.length > 0 && <Broadcast accounts={instances.map((i) => i.accountId).filter((a) => picked.has(a))} picked={picked.size} />}
+      {instances.length === 0 ? (
+        <section className="panel live-empty">
+          <Icon name="live" size={30} />
+          <p className="font-medium">{t("live.none")}</p>
+          <p className="text-[13px] text-fg-2 max-w-[46ch]">{t("live.noneHint")}</p>
+          <Button variant="primary" size="md" icon="play" onClick={() => requestNavigation("launch")}>
+            {t("live.play")}
+          </Button>
+        </section>
+      ) : (
+        <ul className="live-grid" data-size={size}>
+          {instances.map((i, n) => (
+            <LiveTile
+              key={i.id}
+              inst={i}
+              n={n + 1}
+              account={accounts.find((a) => a.id === i.accountId)}
+              rate={rate}
+              main={layout === "main"}
+              picked={picked.has(i.accountId)}
+              onPick={(on) =>
+                setPicked((p) => {
+                  const next = new Set(p);
+                  if (on) next.add(i.accountId);
+                  else next.delete(i.accountId);
+                  return next;
+                })
+              }
+            />
+          ))}
+        </ul>
+      )}
+      {instances.length > 0 && layout !== "off" && <p className="meta live-keys">{t("live.keys")}</p>}
+    </main>
+  );
+}
+
+/** Broadcast: one chat message or one key press, sent to each picked client (all when none is picked) in turn. */
+function Broadcast({ accounts, picked }: { accounts: number[]; picked: number }) {
+  const [text, setText] = useState("");
+  const [listening, setListening] = useState(false);
+  const send = (t: string | null, key: string | null) => api.broadcast(accounts, t, key).catch(toastError);
+  const onKey = (e: KeyboardEvent<HTMLButtonElement>) => {
+    if (!listening) return;
+    e.preventDefault();
+    const k = keyName(e.code);
+    if (k) {
+      setListening(false);
+      void send(null, k);
+    }
+  };
+  return (
+    <section className="panel live-cast">
+      <Icon name="send" size={16} />
+      <span className="live-cast-to">{picked ? t("live.castPicked", { count: picked, n: picked }) : t("live.castAll")}</span>
+      <form
+        className="flex flex-1 min-w-[14rem] gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!text.trim()) return;
+          void send(text, null).then(() => setText(""));
+        }}
+      >
+        <Input value={text} maxLength={200} placeholder={t("live.castChat")} aria-label={t("live.castChat")} onChange={(e) => setText(e.target.value)} className="flex-1" />
+        <Button type="submit" size="md" disabled={!text.trim()}>{t("live.castSend")}</Button>
+      </form>
+      <button type="button" className="btn btn-md" data-listening={listening || undefined} onClick={() => setListening(true)} onBlur={() => setListening(false)} onKeyDown={onKey}>
+        {listening ? t("live.castPress") : t("live.castKey")}
+      </button>
+    </section>
+  );
+}
+
+function LiveTile({ inst: i, n, account, rate, main, picked, onPick }: { inst: Instance; n: number; account: AccountSummary | undefined; rate: Rate; main: boolean; picked: boolean; onPick: (on: boolean) => void }) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const covered = useRef(false);
+  const { status, painted } = useThumbnail(i.id, canvas, rate, covered);
+  const name = clientName(i, account);
+  const note = status === "minimized" ? t("dashboard.minimized") : status === "noWindow" ? t("dashboard.noWindow") : status === "pending" || !painted ? t("dashboard.waitingPicture") : null;
+  const play = () => void api.instanceShow(i.id, "focus").catch(toastError);
+  return (
+    <li className="live-tile" data-live={i.state} data-hidden={status === "minimized" || undefined} data-picked={picked || undefined} data-alert={i.state === "disconnected" || undefined}>
+      <button type="button" className="live-pic" onClick={play} aria-label={t("live.playName", { name })}>
+        <canvas ref={canvas} />
+        {i.state === "disconnected" ? <span className="live-note live-note-alert">{t("live.disconnected")}</span> : note && <span className="live-note">{note}</span>}
+        <span className="live-n" aria-hidden="true">{n}</span>
+      </button>
+      <div className="live-foot">
+        <span className="live-led" aria-hidden="true" />
+        <span className="live-name truncate">{name}</span>
+        <span className="flex items-center ms-auto">
+          <IconButton icon={picked ? "check" : "send"} size="sm" aria-pressed={picked} label={t("live.castPick", { name })} onClick={() => onPick(!picked)} />
+          <IconButton icon="external" size="sm" label={t("live.pip", { name })} onClick={() => void api.pipOpen(i.id).catch(toastError)} />
+          {main && <IconButton icon="expand" size="sm" label={t("live.makeMain", { name })} onClick={() => void api.instanceToMain(i.id).catch(toastError)} />}
+          <IconButton icon="minimize" size="sm" label={t("live.minimize", { name })} onClick={() => void api.instanceShow(i.id, status === "minimized" ? "restore" : "minimize").catch(toastError)} />
+        </span>
+      </div>
+    </li>
+  );
+}
